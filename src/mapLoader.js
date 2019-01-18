@@ -17,7 +17,7 @@ module.exports = function (world, map, offset) {
   data.body = data.body || [];
   data.joint = data.joint || [];
 
-  new Array(data.body.length).fill().forEach(function(v, i) {
+  var bodies = new Array(data.body.length).fill().map(function(v, i) {
 
     var bodyData = data.body[i];
     bodyDef.type = bodyData.type; // 0 = static, 1 = kinematic, 2 = dynamic
@@ -70,6 +70,8 @@ module.exports = function (world, map, offset) {
         body.CreateFixture(fixDef);
       }
     }
+
+    return body
   })
 
   for (var i = 0; i < data.joint.length; i++) {
@@ -137,4 +139,5 @@ module.exports = function (world, map, offset) {
     }
   }
 
+  return bodies
 }

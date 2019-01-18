@@ -5,8 +5,9 @@ const map = require('../json/map.json')
 const player = require('../json/player.json')
 const placer = require('../json/placer.json')
 const remover = require('../json/remover.json')
+const pillar = require('../json/pillar.json')
 
-var canvas, context, world, debugDraw, gamepad, contactListener
+var canvas, context, world, debugDraw, gamepad, contactListener, prevButtons, pIdx
 
 const b2Vec2 = Box2D.Common.Math.b2Vec2
 
@@ -25,7 +26,11 @@ window.addEventListener('load', init)
 
 function init() {
 
+    pIdx = 0
+
     initGamepad()
+
+    prevButtons = Object.assign({}, buttons)
 
     canvas = document.getElementById('canvas')
     context = canvas.getContext('2d')
@@ -73,6 +78,10 @@ function rotate(angle, vec) {
     }
 }
 
+function getAngle(vec) {
+    return Math.atan(vec.y/vec.x)
+}
+
 function sum(v1, v2) {
     return {
         x: v1.x + v2.x,
@@ -81,6 +90,9 @@ function sum(v1, v2) {
 }
 
 function aim(arr) {
+    if (!arr)
+        return { x: 0, y: 0 }
+
     return {
         x: buttons.axis_right[0] * 2,
         y: buttons.axis_right[1] * -2
@@ -88,25 +100,56 @@ function aim(arr) {
 }
 
 function updatePlayer() {
+
     const playerBody = findName("player1", world)
     if (!playerBody) return
 
-    if (buttons.shoulder_top_left || buttons.button_1) {
-        playerBody.ApplyImpulse(new b2Vec2(0, 0.2), playerBody.GetPosition())
+    // pressed
+    if (!prevButtons.shoulder_top_left && buttons.shoulder_top_left) {
+        var b = mapLoader(world, pillar, sum(playerBody.GetPosition(), aim(buttons.axis_right)))[0]
+        b.name = "pillar_" + pIdx
+        for (var ff = b.m_fixtureList; ff; ff = ff.m_next){
+            ff.m_filter.categoryBits = 0
+            ff.m_filter.maskBits = 65535
+        }
+    }
+    
+    //released
+    if (prevButtons.shoulder_top_left && !buttons.shoulder_top_left) {
+        var b = findName("pillar_" + pIdx, world)
+        for (var ff = b.m_fixtureList; ff; ff = ff.m_next){
+            ff.m_filter.categoryBits = 1
+            ff.m_filter.maskBits = 65535
+        }
+
+        pIdx++
     }
 
-    if (buttons.shoulder_top_right && buttons.axis_right !== null) {
-        mapLoader(world, placer, sum(playerBody.GetPosition(), aim(buttons.axis_right)))
-        buttons.shoulder_top_right = false
+    if (buttons.shoulder_top_left) {
+        console.log()
+        var a = aim(buttons.axis_right)
+        var b = findName("pillar_" + pIdx, world)
+        var pos = sum(playerBody.GetPosition(), a)
+        b.SetPosition(pos)
+        if (a.x !== 0 && a.y !== 0) {
+            var an = getAngle(rotate(Math.PI/2, a))
+            b.SetAngle(an)
+        }
     }
 
-    if (buttons.shoulder_top_left && buttons.axis_right !== null) {
-        mapLoader(world, remover, sum(playerBody.GetPosition(), aim(buttons.axis_right)))
-        buttons.shoulder_top_left = false
+    if (!prevButtons.button_1 && buttons.button_1) {
+        playerBody.ApplyImpulse(new b2Vec2(0, 10), playerBody.GetPosition())
     }
 
     if (buttons.axis_left_x !== null) {
         playerBody.ApplyImpulse(new b2Vec2(buttons.axis_left_x / 10, 0), playerBody.GetPosition())
+    }
+
+    return
+
+    if (buttons.shoulder_top_right && buttons.axis_right !== null) {
+        mapLoader(world, placer, sum(playerBody.GetPosition(), aim(buttons.axis_right)))
+        buttons.shoulder_top_right = false
     }
 }
 
@@ -138,6 +181,8 @@ function gameTick() {
     context.restore()
 
     drawPlayer()
+
+    prevButtons = Object.assign({}, buttons)
 }
 
 function tickBodies() {
