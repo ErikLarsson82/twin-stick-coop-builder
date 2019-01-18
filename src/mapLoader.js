@@ -13,8 +13,7 @@ var fixDef = new Box2D.Dynamics.b2FixtureDef();
 module.exports = function (world, map, offset) {
   var offset = offset || {x: 0, y: 0};
 
-  //var mapObjects = [];
-  var data = map; //TODO
+  var data = map;
   data.body = data.body || [];
   data.joint = data.joint || [];
 
@@ -31,8 +30,6 @@ module.exports = function (world, map, offset) {
     var body = world.CreateBody(bodyDef);
     body.SetUserData(bodyData.customProperties);
     body.name = bodyData.name;
-
-    //mapObjects.push(body);
 
     if (bodyData.fixture) {
       for (var j = 0; j < bodyData.fixture.length; j++) {
@@ -55,9 +52,11 @@ module.exports = function (world, map, offset) {
           fixDef.shape.SetAsArray(vectors);
 
         } else if (fixtureData.circle) {
-
+          
           fixDef.shape = new b2CircleShape(fixtureData.circle.radius);
-          fixDef.shape.SetLocalPosition(new b2Vec2(fixtureData.circle.center.x + offset.x, fixtureData.circle.center.y + offset.y));
+          var x = (fixtureData.circle.center && fixtureData.circle.center.x || 0)
+          var y = (fixtureData.circle.center && fixtureData.circle.center.y || 0)
+          fixDef.shape.SetLocalPosition(new b2Vec2(x, y));
 
         }
 
@@ -79,10 +78,6 @@ module.exports = function (world, map, offset) {
 
     if (jointData.type === 'revolute') {
 
-      /*
-      var bodyA = mapObjects[jointData.bodyA];
-      var bodyB = mapObjects[jointData.bodyB];
-      */
       var bodyA = jointData.bodyA
       var bodyB = jointData.bodyB
 
@@ -105,10 +100,6 @@ module.exports = function (world, map, offset) {
 
     } else if (jointData.type === 'prismatic') {
 
-      /*
-      var bodyA = mapObjects[jointData.bodyA];
-      var bodyB = mapObjects[jointData.bodyB];
-      */
       var bodyA = jointData.bodyA
       var bodyB = jointData.bodyB
 
@@ -133,8 +124,8 @@ module.exports = function (world, map, offset) {
 
       var jointDef = new b2DistanceJointDef();
 
-      jointDef.bodyA = jointData.bodyA //mapObjects[]
-      jointDef.bodyB = jointData.bodyB //mapObjects[]
+      jointDef.bodyA = jointData.bodyA
+      jointDef.bodyB = jointData.bodyB
       jointDef.length = jointData.length;
       jointDef.dampingRatio = jointData.dampingRatio;
       jointDef.frequencyHz = jointData.frequency;

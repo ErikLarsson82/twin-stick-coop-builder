@@ -4,8 +4,9 @@ const mapLoader = require('./mapLoader')
 const map = require('../json/map.json')
 const player = require('../json/player.json')
 const placer = require('../json/placer.json')
+const remover = require('../json/remover.json')
 
-var canvas, context, world, debugDraw, gamepad
+var canvas, context, world, debugDraw, gamepad, contactListener
 
 const b2Vec2 = Box2D.Common.Math.b2Vec2
 
@@ -36,12 +37,17 @@ function init() {
     debugDraw.SetLineThickness(1.0)
     debugDraw.SetFlags(Box2D.Dynamics.b2DebugDraw.e_shapeBit | Box2D.Dynamics.b2DebugDraw.e_jointBit)
 
+    contactListener = new Box2D.Dynamics.b2ContactListener()
+
     world = new Box2D.Dynamics.b2World(new b2Vec2(0, -4), true)
 
     world.SetDebugDraw(debugDraw)
     mapLoader(world, map)
 
     mapLoader(world, player, {x: 6.5, y: -11})
+
+    setupContacts(contactListener)
+    world.SetContactListener(contactListener)
 
     setInterval(gameTick, 16.666)
 }
@@ -94,6 +100,11 @@ function updatePlayer() {
         buttons.shoulder_top_right = false
     }
 
+    if (buttons.shoulder_top_left && buttons.axis_right !== null) {
+        mapLoader(world, remover, sum(playerBody.GetPosition(), aim(buttons.axis_right)))
+        buttons.shoulder_top_left = false
+    }
+
     if (buttons.axis_left_x !== null) {
         playerBody.ApplyImpulse(new b2Vec2(buttons.axis_left_x / 10, 0), playerBody.GetPosition())
     }
@@ -114,6 +125,10 @@ function gameTick() {
 
     updatePlayer()
 
+    tickBodies()
+
+    removeBodies()
+
     context.fillStyle = "lightgray"
     context.fillRect(0, 0, 1024, 768)
 
@@ -123,6 +138,87 @@ function gameTick() {
     context.restore()
 
     drawPlayer()
+}
+
+function tickBodies() {
+    for (var bb = world.m_bodyList; bb; bb = bb.m_next){
+        if (bb.name === "remover") {
+            if (bb.tick === undefined) bb.tick = 0
+
+            bb.tick += 1
+        }
+    }
+}
+
+function removeBodies() {
+    for (var bb = world.m_bodyList; bb; bb = bb.m_next){
+        if (bb.remove || (bb.name === "remover" && bb.tick > 2)) {
+            world.DestroyBody(bb)
+        }
+    }
+}
+
+function compare(name1, name2, contact) {
+    return (contact.m_fixtureA.GetBody().name === name1 && contact.m_fixtureB.GetBody().name === name2) ||
+        (contact.m_fixtureB.GetBody().name === name1 && contact.m_fixtureA.GetBody().name === name2)
+}
+
+function name(fix) {
+    return fix.GetBody().name
+}
+
+function setupContacts(contactListener) {
+
+    contactListener.BeginContact = contact => {
+        
+        //console.log(contact.m_fixtureA.GetBody(), contact.m_fixtureB.GetBody())
+
+        if (compare("remover","placer", contact)) {
+            var target = name(contact.m_fixtureA) === "placer" ? contact.m_fixtureA : contact.m_fixtureB;
+            target.GetBody().remove = true
+        }
+
+        /*
+        if (genericCollisions.begin(game, contact))
+            return
+        
+        const contactGameObject1 = contact.m_fixtureA.GetBody().gameObject
+        const contactGameObject2 = contact.m_fixtureB.GetBody().gameObject
+
+        if (!contactGameObject1 || !contactGameObject2) return
+
+        customCollisions.forEach(element => {
+            const condition1 = element.obj1 === contactGameObject1.name && (element.obj2 === contactGameObject2.name || element.obj2 === null)
+            const condition2 = element.obj1 === contactGameObject2.name && (element.obj2 === contactGameObject1.name || element.obj2 === null)
+            if (condition1 || condition2) {
+                if (element.callback) element.callback()
+            }
+        })
+        */
+    }
+
+    contactListener.EndContact = contact => {
+        
+        /*
+        // generic "Type" collisions
+        if (genericCollisions.end(game, contact))
+            return
+        
+        // Registered collisions
+        const contactGameObject1 = contact.m_fixtureA.GetBody().gameObject
+        const contactGameObject2 = contact.m_fixtureB.GetBody().gameObject
+
+        if (!contactGameObject1 || !contactGameObject2) return
+
+        customCollisions.forEach(element => {
+            const condition1 = element.obj1 === contactGameObject1.name && (element.obj2 === contactGameObject2.name || element.obj2 === null);
+            const condition2 = element.obj1 === contactGameObject2.name && (element.obj2 === contactGameObject1.name || element.obj2 === null);
+            if ((condition1 || condition2)) {
+                if (element.endCallback) element.endCallback()
+            }
+        })
+        */
+    }
 }
 
 function initGamepad() {
