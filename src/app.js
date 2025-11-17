@@ -14,6 +14,9 @@ const b2Vec2 = Box2D.Common.Math.b2Vec2
 const FPS = 60
 const delta = 1.0/FPS
 
+const WIDTH = 1920
+const HEIGHT = 1080
+
 const buttons = {
     button_1: false,
     shoulder_top_left: false,
@@ -173,7 +176,7 @@ function gameTick() {
     removeBodies()
 
     context.fillStyle = "lightgray"
-    context.fillRect(0, 0, 1024, 768)
+    context.fillRect(0, 0, WIDTH, HEIGHT)
 
     context.save()
     context.scale(1, -1)
