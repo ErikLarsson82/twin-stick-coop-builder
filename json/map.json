@@ -10,6 +10,90 @@
 			"angle" : 0,
 			"angularVelocity" : 0,
 			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
+				"x" : 71.54846191406250,
+				"y" : 22.15738677978516
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
+				"x" : 43.66592025756836,
+				"y" : 24.44753456115723
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
+				"x" : 27.79847335815430,
+				"y" : 37.45229721069336
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
+				"x" : 14.90004062652588,
+				"y" : 17.90425491333008
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
+				"x" : 5.126018524169922,
+				"y" : -10.06825637817383
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
+				"x" : 32.43352127075195,
+				"y" : -1.607349753379822
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
 			"name" : "mothership_spawn",
 			"position" : 
 			{
@@ -375,8 +459,8 @@
 			"name" : "spawn",
 			"position" : 
 			{
-				"x" : 15.04105949401855,
-				"y" : -4.728947639465332
+				"x" : 15.49813270568848,
+				"y" : -5.439948081970215
 			},
 			"type" : 0
 		},

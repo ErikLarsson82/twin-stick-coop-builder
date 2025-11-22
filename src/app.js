@@ -4,11 +4,13 @@ const mapLoader = require('./mapLoader')
 const _map = require('../json/map.json')
 const _player = require('../json/player.json')
 const _mothership = require('../json/mothership.json')
+const _geodes = require('../json/geodes.json')
 
 const json = {
     map: _map,
     player: _player,
-    mothership: _mothership
+    mothership: _mothership,
+    geodes: _geodes,
 }
 var canvas, context, world, debugDraw, gamepad, contactListener
 
@@ -27,11 +29,14 @@ let camera = {
     y: 0
 }
 
+let mothershipResources = 0
+
 const players = new Array(4).fill().map((_, index) => ({
     index,
     connected: false,
     body: null,
     angle: 90,
+    resources: 0,
     buttons: {
         button_1: false,
         shoulder_top_left: false,
@@ -78,9 +83,15 @@ function init() {
         console.error('Missing player spawn')
     }
 
+    findAllName('geode_spawn', world).forEach(node => {
+        const [geode] = mapLoader(world, json.geodes, {x: node.GetPosition().x, y: node.GetPosition().y})
+        geode.name = "geode"
+        geode.resources = 60
+    })    
+
     const mothershipSpawn = findName('mothership_spawn', world)
     if (mothershipSpawn) {
-        mapLoader(world, json.mothership, {x: mothershipSpawn.GetPosition().x, y: mothershipSpawn.GetPosition().y})        
+        mapLoader(world, json.mothership, {x: mothershipSpawn.GetPosition().x, y: mothershipSpawn.GetPosition().y})
     } else {
         console.error('Missing mothership spawn')
     }
@@ -96,6 +107,16 @@ function findName(name, world) {
         if (bb.name === name) return bb
     }
     return null
+}
+
+function findAllName(name, world) {
+    let list = []
+    for (var bb = world.m_bodyList; bb; bb = bb.m_next){
+        if (bb.name === name) {
+            list.push(bb)
+        }
+    }
+    return list
 }
 
 function box2dToScreenPosition(pos) {
@@ -135,10 +156,28 @@ function aim(arr, magnitude = 1) {
 
 function updatePlayers() {
 
-    players.forEach(player => {
+    players.forEach((player, idx) => {
         const { buttons, body, angle } = player
         if (!body) return
 
+        for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+            if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
+                geode_body.resources -= 1
+                player.resources += 1
+
+                if (geode_body.resources <= 0) {
+                    world.DestroyBody(geode_body)
+                }
+            }
+        }
+    
+        for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+            if (mothership.name === 'mothership' && distance(player.body, mothership) < 1.4 && player.resources > 0) {
+                mothershipResources += player.resources
+                player.resources = 0                    
+            }
+        }
+    
         if (buttons.shoulder_top_left) {
           // camera movement!
           if (buttons.axis_left) {
@@ -168,6 +207,17 @@ function updatePlayers() {
         }
     })
     
+}
+
+function distance(bodyA, bodyB) {
+    let posA = bodyA.GetPosition()
+    let posB = bodyB.GetPosition()
+
+    let dx = posB.x - posA.x
+    let dy = posB.y - posA.y
+    let distance = Math.sqrt(dx * dx + dy * dy)
+
+    return distance
 }
 
 function drawPlayers() {
@@ -218,7 +268,60 @@ function gameTick() {
 
     drawPlayers()
 
+    drawGeodes()
+
     drawMiniMap()
+
+    drawResourcesUI()
+}
+
+function drawResourcesUI() {
+    context.fillStyle = 'black'
+    context.fillRect(300, 900, 300, 180)
+    context.font = "26px serif"
+    context.fillStyle = 'white'
+    context.fillText("Mothership geodes: " + mothershipResources, 320, 930);
+    players.forEach((p, idx) => {
+        context.fillText(`Player ${idx+1} geodes: ${players[idx].resources}`, 320, 960 + (idx*30));    
+    })
+}
+
+function drawGeodes() {
+    context.save()
+    context.translate(camera.x, -camera.y)
+    context.fillStyle = 'purple'
+    context.strokeStyle = 'white'
+    const scale = PHYSICS_SCALE
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (body.name === 'geode') {
+            const xf = body.GetTransform()
+
+            for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {
+                const shape = fixture.GetShape()
+
+                // Only handle polygon fixtures
+                if (shape.GetType() === Box2D.Collision.Shapes.b2Shape.e_polygonShape) {
+                    const vertices = shape.GetVertices()
+                    const count = shape.GetVertexCount()
+
+                    context.beginPath()
+                    for (let i = 0; i < count; i++) {
+                        const v = Box2D.Common.Math.b2Math.MulX(xf, vertices[i])
+
+                        const x = (v.x * scale)
+                        const y = -1 * (v.y * scale)
+
+                        if (i === 0) context.moveTo(x, y)
+                        else context.lineTo(x, y)
+                    }
+                    context.closePath()
+                    context.fill()
+                    context.stroke()
+                }
+            }
+        }
+    }
+    context.restore()
 }
 
 function drawMiniMap() {
