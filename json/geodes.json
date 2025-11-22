@@ -9,11 +9,12 @@
 			"active" : false,
 			"angle" : 0,
 			"angularVelocity" : 0,
+			"awake" : true,
 			"fixture" : 
 			[
 				
 				{
-					"density" : 1,
+					"density" : 10.69084453582764,
 					"friction" : 0.2,
 					"name" : "fixture0",
 					"polygon" : 
@@ -43,7 +44,7 @@
 				},
 				
 				{
-					"density" : 1,
+					"density" : 10.69084453582764,
 					"friction" : 0.2,
 					"name" : "fixture0",
 					"polygon" : 
@@ -63,9 +64,16 @@
 				}
 			],
 			"linearVelocity" : 0,
+			"massData-I" : 0.4036049246788025,
+			"massData-center" : 
+			{
+				"x" : -0.06688991934061050,
+				"y" : 0.04996185749769211
+			},
+			"massData-mass" : 4.5,
 			"name" : "geode",
 			"position" : 0,
-			"type" : 0
+			"type" : 2
 		}
 	],
 	"collisionbitplanes" : 

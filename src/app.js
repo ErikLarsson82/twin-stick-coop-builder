@@ -5,12 +5,16 @@ const _map = require('../json/map.json')
 const _player = require('../json/player.json')
 const _mothership = require('../json/mothership.json')
 const _geodes = require('../json/geodes.json')
+const _bullet = require('../json/bullet.json')
+const _asteroid = require('../json/asteroid.json')
 
 const json = {
     map: _map,
     player: _player,
     mothership: _mothership,
     geodes: _geodes,
+    bullet: _bullet,
+    asteroid: _asteroid,
 }
 var canvas, context, world, debugDraw, gamepad, contactListener
 
@@ -37,10 +41,12 @@ const players = new Array(4).fill().map((_, index) => ({
     body: null,
     angle: 90,
     resources: 0,
+    gun_cooldown: 0,
     buttons: {
         button_1: false,
         shoulder_top_left: false,
         shoulder_top_right: false,
+        shoulder_bottom_right: false,
         axis_right: null,
         axis_left: null
     }
@@ -87,6 +93,12 @@ function init() {
         const [geode] = mapLoader(world, json.geodes, {x: node.GetPosition().x, y: node.GetPosition().y})
         geode.name = "geode"
         geode.resources = 60
+    })
+
+    findAllName('asteroid_spawn', world).forEach(node => {
+        const [asteroid] = mapLoader(world, json.asteroid, {x: node.GetPosition().x, y: node.GetPosition().y})
+        asteroid.name = "asteroid"
+        asteroid.hp = 6
     })    
 
     const mothershipSpawn = findName('mothership_spawn', world)
@@ -99,7 +111,7 @@ function init() {
     setupContacts(contactListener)
     world.SetContactListener(contactListener)
 
-    setInterval(gameTick, 16.666)
+    setInterval(gameTick, (1 / FPS) * 1000)
 }
 
 function findName(name, world) {
@@ -157,9 +169,18 @@ function aim(arr, magnitude = 1) {
 function updatePlayers() {
 
     players.forEach((player, idx) => {
-        const { buttons, body, angle } = player
+        const { buttons, body, angle, gun_cooldown } = player
         if (!body) return
+        player.gun_cooldown = Math.max(0, gun_cooldown - 1)
 
+        if (buttons.shoulder_bottom_right && gun_cooldown === 0) {
+            player.gun_cooldown = 15
+            const vec = box2dAngleToVector(body.GetAngle())
+            setMagnitude(vec, 0.8)
+            const [bullet] = mapLoader(world, json.bullet, { x: body.GetPosition().x + vec.x, y: body.GetPosition().y + vec.y })
+            setMagnitude(vec, 0.6)
+            bullet.ApplyImpulse(vec, bullet.GetPosition())
+        }
         for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
             if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
                 geode_body.resources -= 1
@@ -189,7 +210,7 @@ function updatePlayers() {
             if (buttons.shoulder_top_right) {
                 const vec = box2dAngleToVector(body.GetAngle())
                 setMagnitude(vec, 0.5)   
-                body.ApplyImpulse(vec, body.GetPosition())   
+                body.ApplyImpulse(vec, body.GetPosition())
             } else {
                 body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
             }
@@ -253,8 +274,6 @@ function gameTick() {
 
     updatePlayers()
     
-    tickBodies()
-
     removeBodies()
 
     context.fillStyle = "lightgray"
@@ -415,22 +434,15 @@ function turnToward(body, target) {
     body.ApplyTorque(angularImpulse)
 }
 
-function tickBodies() {
-    for (var bb = world.m_bodyList; bb; bb = bb.m_next){
-        if (bb.name === "remover") {
-            if (bb.tick === undefined) bb.tick = 0
-
-            bb.tick += 1
-        }
-    }
-}
-
 function removeBodies() {
     for (var bb = world.m_bodyList; bb; bb = bb.m_next){
-        if (bb.remove || (bb.name === "remover" && bb.tick > 2)) {
+        if (bb.remove || (bb.name === "remover")) {
             world.DestroyBody(bb)
         }
-    }
+        if (bb.replace) {
+            makeDynamic(world, bb)        
+        }
+    }    
 }
 
 function compare(name1, name2, contact) {
@@ -442,43 +454,85 @@ function name(fix) {
     return fix.GetBody().name
 }
 
+function makeDynamic(world, body) {
+  const oldPos = body.GetPosition()
+  const oldAngle = body.GetAngle()
+
+  const fixtureData = [];
+  for (let f = body.GetFixtureList(); f; f = f.GetNext()) {
+    const shape = f.GetShape()
+
+    fixtureData.push({
+      shape: shape,
+      density: f.GetDensity(),
+      friction: f.GetFriction(),
+      restitution: f.GetRestitution(),
+      isSensor: f.IsSensor()
+    })
+  }
+
+  
+  world.DestroyBody(body)
+
+  const bodyDef = new Box2D.Dynamics.b2BodyDef()
+  bodyDef.active = true
+  bodyDef.angle = 0
+  bodyDef.angularVelocity = 0
+  bodyDef.linearVelocity = 0
+  bodyDef.name = 'test'
+  bodyDef.type = 2 // dynamic
+  bodyDef.position = {x: 0, y: 0}
+  bodyDef.position.x = oldPos.x
+  bodyDef.position.y = oldPos.y
+  
+  const newBody = world.CreateBody(bodyDef)
+
+  fixtureData.forEach(fx => {
+    const fixDef = new Box2D.Dynamics.b2FixtureDef()
+    fixDef.friction = fx.friction
+    fixDef.density = fx.density
+    fixDef.restitution = 0
+    fixDef.shape = fx.shape
+    /*fixDef.set_shape(fx.shape)
+    fixDef.set_density(fx.density)
+    fixDef.set_friction(fx.friction)
+    fixDef.set_restitution(fx.restitution)
+    fixDef.set_isSensor(fx.isSensor)*/
+    newBody.CreateFixture(fixDef)
+  })
+
+  return newBody
+}
+
 function setupContacts(contactListener) {
 
     contactListener.BeginContact = contact => {
-        
-        if (compare("remover","placer", contact)) {
-            var target = name(contact.m_fixtureA) === "placer" ? contact.m_fixtureA : contact.m_fixtureB;
-            target.GetBody().remove = true
+        if (contact.m_fixtureA.m_body.name === 'bullet' || contact.m_fixtureB.m_body.name === 'bullet') {
+            const bullet = contact.m_fixtureA.m_body.name === 'bullet' ? contact.m_fixtureA.m_body : contact.m_fixtureB.m_body
+            bullet.remove = true
+
+            if (contact.m_fixtureA.m_body.name === 'asteroid' || contact.m_fixtureB.m_body.name === 'asteroid') {
+                const asteroid = contact.m_fixtureA.m_body.name === 'asteroid' ? contact.m_fixtureA.m_body : contact.m_fixtureB.m_body
+                asteroid.hp -= 1
+                if (asteroid.hp === 0) {
+                    asteroid.remove = true
+                }
+            }
         }
-
     }
-
 }
 
 function initGamepad() {
     gamepad = new Gamepad()
-
-    /*
-    const index = 0
-    for (let p in players) {
-        if (!p.connected) {
-            console.log('setting connected')
-            players[index].connected = true
-            break
-        } else {
-            index++
-        }
-    }
-    console.log(players)
-    */
-    gamepad.on('connect', e => {
-        console.log(`controller ${e.index} connected`)
-    })
-
-    // const target = players[index].buttons
     const p = players
+
+    gamepad.on('connect', e => console.log(`controller ${e.index} connected`))
+    
     gamepad.on('hold',    'shoulder_top_right ', e => p[e.player].buttons.shoulder_top_right = true)
     gamepad.on('release', 'shoulder_top_right ', e => p[e.player].buttons.shoulder_top_right = false)
+
+    gamepad.on('hold',    'shoulder_bottom_right ', e => p[e.player].buttons.shoulder_bottom_right = true)
+    gamepad.on('release', 'shoulder_bottom_right ', e => p[e.player].buttons.shoulder_bottom_right = false)
 
     gamepad.on('hold',    'shoulder_top_left ', e => p[e.player].buttons.shoulder_top_left = true)
     gamepad.on('release', 'shoulder_top_left ', e => p[e.player].buttons.shoulder_top_left = false)
