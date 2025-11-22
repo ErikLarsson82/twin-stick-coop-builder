@@ -14,8 +14,15 @@ const b2Vec2 = Box2D.Common.Math.b2Vec2
 const FPS = 60
 const delta = 1.0/FPS
 
-const WIDTH = 1920
-const HEIGHT = 1080
+const PHYSICS_SCALE = 45
+
+const SCREEN_WIDTH = 1920
+const SCREEN_HEIGHT = 1080
+
+let camera = {
+    x: 0,
+    y: 0
+}
 
 let playerAngle = 90
 
@@ -43,7 +50,7 @@ function init() {
 
     debugDraw = new Box2D.Dynamics.b2DebugDraw()
     debugDraw.SetSprite(context)
-    debugDraw.SetDrawScale(45.0)
+    debugDraw.SetDrawScale(PHYSICS_SCALE)
     debugDraw.SetFillAlpha(0.3)
     debugDraw.SetLineThickness(1.0)
     debugDraw.SetFlags(Box2D.Dynamics.b2DebugDraw.e_shapeBit | Box2D.Dynamics.b2DebugDraw.e_jointBit)
@@ -78,8 +85,8 @@ function findName(name, world) {
 
 function box2dToScreenPosition(pos) {
     return {
-        x: pos.x * 45,
-        y: pos.y * -45
+        x: (pos.x * PHYSICS_SCALE) + camera.x,
+        y: (pos.y * -PHYSICS_SCALE) + (camera.y * -1)
     }
 }
 
@@ -116,26 +123,34 @@ function updatePlayer() {
     const playerBody = findName("player1", world)
     if (!playerBody) return
 
-    if (buttons.button_1) {
-        const vec = box2dAngleToVector(playerBody.GetAngle())
-        setMagnitude(vec, 0.5)   
-        playerBody.ApplyImpulse(vec, playerBody.GetPosition())   
+    if (buttons.shoulder_top_left) {
+      // camera movement!
+      if (buttons.axis_left) {
+            camera.x += buttons.axis_left[0] * -30
+            camera.y += buttons.axis_left[1] * 30
+        }  
     } else {
-        playerBody.ApplyImpulse(aim(buttons.axis_left, 0.05), playerBody.GetPosition())
+        // normal player movement
+        if (buttons.shoulder_top_right) {
+            const vec = box2dAngleToVector(playerBody.GetAngle())
+            setMagnitude(vec, 0.5)   
+            playerBody.ApplyImpulse(vec, playerBody.GetPosition())   
+        } else {
+            playerBody.ApplyImpulse(aim(buttons.axis_left, 0.05), playerBody.GetPosition())
+        }
+        
+        if (buttons.axis_right) {
+            playerAngle += buttons.axis_right[0] * -0.1
+        }
+        let diff = playerAngle - playerBody.GetAngle()
+
+        // Normalize difference into [-π, π]
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+
+        const turnSpeed = 5
+        playerBody.SetAngularVelocity(diff * turnSpeed)
     }
-
-
     
-    if (buttons.axis_right) {
-        playerAngle += buttons.axis_right[0] * -0.1
-    }
-    let diff = playerAngle - playerBody.GetAngle()
-
-    // Normalize difference into [-π, π]
-    diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-
-    const turnSpeed = 5
-    playerBody.SetAngularVelocity(diff * turnSpeed)
     
 }
 
@@ -176,19 +191,89 @@ function gameTick() {
     removeBodies()
 
     context.fillStyle = "lightgray"
-    context.fillRect(0, 0, WIDTH, HEIGHT)
+    context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
 
     context.save()
     context.scale(1, -1)
+    context.translate(camera.x, camera.y)
     world.DrawDebugData()
     context.restore()
 
-
-
     drawPlayer()
+
+    drawMiniMap()
 
     prevButtons = Object.assign({}, buttons)
     
+}
+
+function drawMiniMap() {
+    const x = 810
+    const y = 890
+    const width = 300
+    const height = 180
+    context.save()
+    context.beginPath()
+    context.moveTo(x, y)
+    context.lineTo(x + width, y)
+    context.lineTo(x + width, y + height)
+    context.lineTo(x, y + height)
+    context.lineTo(x, y)
+    context.closePath()
+    context.clip()
+
+    const scale = 1
+    const OFFSET = { x: 100, y: 100 }
+    
+    context.fillStyle = 'black'
+    context.fillRect(x, y, width, height)
+
+    context.fillStyle = 'green'
+    context.save()
+    context.translate(x, y)
+
+
+    const DEBUG = false 
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        DEBUG && console.log('finding body')
+        const xf = body.GetTransform()
+
+        for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {
+            DEBUG && console.log('finding fixture')
+            const shape = fixture.GetShape()
+
+            // Only handle polygon fixtures
+            if (shape.GetType() === Box2D.Collision.Shapes.b2Shape.e_polygonShape) {
+                const vertices = shape.GetVertices()
+                const count = shape.GetVertexCount()
+
+                context.beginPath()
+                for (let i = 0; i < count; i++) {
+                    DEBUG && console.log('finding i', i)
+                    const v = Box2D.Common.Math.b2Math.MulX(xf, vertices[i])
+
+                    const x = (v.x * scale) + OFFSET.x
+                    const y = -1 * (v.y * scale) + OFFSET.y
+
+                    DEBUG && console.log(x, y)
+                    if (i === 0) context.moveTo(x, y)
+                    else context.lineTo(x, y)
+                }
+                context.closePath()
+                context.fill()
+            }
+        }
+    }
+    context.strokeStyle = 'red'
+    context.strokeRect(
+        (-camera.x/PHYSICS_SCALE) + OFFSET.x,
+        (camera.y/PHYSICS_SCALE) + OFFSET.y,
+        (SCREEN_WIDTH*(scale/PHYSICS_SCALE)),
+        (SCREEN_HEIGHT*(scale/PHYSICS_SCALE))
+    )
+
+    context.restore()
+    context.restore()
 }
 
 function renderMousePointers() {
@@ -258,11 +343,11 @@ function initGamepad() {
 
     gamepad.on('connect', e => console.log(`controller ${e.index} connected!`))
 
-    gamepad.on('hold',    'shoulder_top_left ', () => buttons.shoulder_top_left = true)
-    gamepad.on('release', 'shoulder_top_left ', () => buttons.shoulder_top_left = false)
-
     gamepad.on('hold',    'shoulder_top_right ', () => buttons.shoulder_top_right = true)
     gamepad.on('release', 'shoulder_top_right ', () => buttons.shoulder_top_right = false)
+
+    gamepad.on('hold',    'shoulder_top_left ', () => buttons.shoulder_top_left = true)
+    gamepad.on('release', 'shoulder_top_left ', () => buttons.shoulder_top_left = false)
 
     gamepad.on('hold',    'button_1', () => buttons.button_1 = true)
     gamepad.on('release', 'button_1', () => buttons.button_1 = false)
