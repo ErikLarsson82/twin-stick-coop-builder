@@ -9,10 +9,8 @@
   },
   "author": "",
   "license": "ISC",
-  "dependencies": {
-    "webpack": "^4.28.3"
-  },
   "devDependencies": {
-    "webpack-cli": "^3.2.0"
+    "webpack": "^5.102.1",
+    "webpack-cli": "^6.0.1"
   }
 }

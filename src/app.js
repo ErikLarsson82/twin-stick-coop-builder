@@ -17,23 +17,14 @@ const delta = 1.0/FPS
 const WIDTH = 1920
 const HEIGHT = 1080
 
-const buttons = {
-    button_1: false,
-    shoulder_top_left: false,
-    shoulder_top_right: false,
-    axis_right: null,
-    axis_left_x: null
-}
-
 window.addEventListener('load', init)
+
+const mousePointers = new Array(4).fill().map((_, idx) => ({ x: 100 + (idx*40), y: 30 }))
+let axis_left = null
 
 function init() {
 
-    pIdx = 0
-
     initGamepad()
-
-    prevButtons = Object.assign({}, buttons)
 
     canvas = document.getElementById('canvas')
     context = canvas.getContext('2d')
@@ -169,11 +160,11 @@ function drawPlayer() {
 function gameTick() {
     world.Step(delta, 4, 4)
 
-    updatePlayer()
+    //updatePlayer()
 
-    tickBodies()
+    //tickBodies()
 
-    removeBodies()
+    //removeBodies()
 
     context.fillStyle = "lightgray"
     context.fillRect(0, 0, WIDTH, HEIGHT)
@@ -183,9 +174,23 @@ function gameTick() {
     world.DrawDebugData()
     context.restore()
 
-    drawPlayer()
+    //drawPlayer()
 
-    prevButtons = Object.assign({}, buttons)
+    //prevButtons = Object.assign({}, buttons)
+    
+    const p1 = mousePointers[0]
+    if (axis_left) {
+        p1.x += axis_left[0] * 20
+        p1.y += axis_left[1] * 20
+    }
+    render()
+}
+
+function render() {
+    mousePointers.forEach(({x, y, color}) => {
+        context.fillStyle = 'red'
+        context.fillRect(x, y, 20, 20)
+    })
 }
 
 function tickBodies() {
@@ -274,6 +279,7 @@ function initGamepad() {
 
     gamepad.on('connect', e => console.log(`controller ${e.index} connected!`))
 
+    /*
     gamepad.on('hold',    'shoulder_top_left ', () => buttons.shoulder_top_left = true)
     gamepad.on('release', 'shoulder_top_left ', () => buttons.shoulder_top_left = false)
 
@@ -282,12 +288,13 @@ function initGamepad() {
 
     gamepad.on('hold',    'button_1', () => buttons.button_1 = true)
     gamepad.on('release', 'button_1', () => buttons.button_1 = false)
+    */
+    
+    gamepad.on('hold',    'stick_axis_left', e => axis_left = e.value)
+    gamepad.on('release', 'stick_axis_left', () => axis_left = null)
 
-    gamepad.on('hold',    'stick_axis_left', e => buttons.axis_left_x = e.value[0])
-    gamepad.on('release', 'stick_axis_left', () => buttons.axis_left_x = null)
-
-    gamepad.on('hold',    'stick_axis_right', e => buttons.axis_right = e.value)
-    gamepad.on('release', 'stick_axis_right', () => buttons.axis_right = null)
+    //gamepad.on('hold',    'stick_axis_right', e => buttons.axis_right = e.value)
+    //gamepad.on('release', 'stick_axis_right', () => buttons.axis_right = null)
 
     /*
     gamepad.on('hold', 'd_pad_left', () => buttons.left = true)
