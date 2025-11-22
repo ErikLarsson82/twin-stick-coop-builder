@@ -1,0 +1,215 @@
+
+{
+	"allowSleep" : true,
+	"autoClearForces" : true,
+	"body" : 
+	[
+		
+		{
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"awake" : true,
+			"fixture" : 
+			[
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "fixture0",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								-0.3849111795425415,
+								-0.7698222398757935,
+								-1.512349247932434,
+								-1.799871683120728,
+								-1.154733300209045,
+								-0.5773666501045227
+							],
+							"y" : 
+							[
+								0.1547333002090454,
+								1.154733300209045,
+								0.3576159477233887,
+								-0.3985587358474731,
+								-1.154733300209045,
+								-1.154733300209045
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "fixture0",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								-0.7698222398757935,
+								-1.869965195655823,
+								-2.129106283187866,
+								-1.512349247932434
+							],
+							"y" : 
+							[
+								1.154733300209045,
+								1.869965195655823,
+								1.113790512084961,
+								0.3576159477233887
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "fixture0",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								0.5773667097091675,
+								0.3849110603332520,
+								-0.3849111795425415,
+								-0.5773666501045227
+							],
+							"y" : 
+							[
+								-1.154733300209045,
+								0.1547333002090454,
+								0.1547333002090454,
+								-1.154733300209045
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "fixture0",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								1.799871683120728,
+								1.512349247932434,
+								0.7698221802711487,
+								0.3849110603332520,
+								0.5773667097091675,
+								1.154733300209045
+							],
+							"y" : 
+							[
+								-0.3985586762428284,
+								0.3576159477233887,
+								1.154733300209045,
+								0.1547333002090454,
+								-1.154733300209045,
+								-1.154733300209045
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "fixture0",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								2.129106283187866,
+								1.869965195655823,
+								0.7698221802711487,
+								1.512349247932434
+							],
+							"y" : 
+							[
+								1.113790631294250,
+								1.869965195655823,
+								1.154733300209045,
+								0.3576159477233887
+							]
+						}
+					}
+				}
+			],
+			"linearVelocity" : 0,
+			"massData-I" : 14.38884258270264,
+			"massData-center" : 
+			{
+				"x" : -3.190146458109666e-08,
+				"y" : 0.1404355913400650
+			},
+			"massData-mass" : 7.473593711853027,
+			"name" : "body0",
+			"position" : 0,
+			"type" : 2
+		}
+	],
+	"collisionbitplanes" : 
+	{
+		"names" : 
+		[
+			"bitplane1",
+			"bitplane2",
+			"bitplane3",
+			"bitplane4",
+			"bitplane5",
+			"bitplane6",
+			"bitplane7",
+			"bitplane8",
+			"bitplane9",
+			"bitplane10",
+			"bitplane11",
+			"bitplane12",
+			"bitplane13",
+			"bitplane14",
+			"bitplane15",
+			"bitplane16",
+			"bitplane17",
+			"bitplane18",
+			"bitplane19",
+			"bitplane20",
+			"bitplane21",
+			"bitplane22",
+			"bitplane23",
+			"bitplane24",
+			"bitplane25",
+			"bitplane26",
+			"bitplane27",
+			"bitplane28",
+			"bitplane29",
+			"bitplane30",
+			"bitplane31",
+			"bitplane32"
+		]
+	},
+	"continuousPhysics" : true,
+	"gravity" : 
+	{
+		"x" : 0,
+		"y" : -10
+	},
+	"positionIterations" : 3,
+	"stepsPerSecond" : 60.0,
+	"subStepping" : false,
+	"velocityIterations" : 8,
+	"warmStarting" : true
+}

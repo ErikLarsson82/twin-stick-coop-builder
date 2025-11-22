@@ -1,12 +1,15 @@
 const Gamepad = require('./gamepad')
 const Box2D = require('./Box2D-module')
 const mapLoader = require('./mapLoader')
-const map = require('../json/map.json')
-const player = require('../json/player.json')
-const placer = require('../json/placer.json')
-const remover = require('../json/remover.json')
-const pillar = require('../json/pillar.json')
+const _map = require('../json/map.json')
+const _player = require('../json/player.json')
+const _mothership = require('../json/mothership.json')
 
+const json = {
+    map: _map,
+    player: _player,
+    mothership: _mothership
+}
 var canvas, context, world, debugDraw, gamepad, contactListener, prevButtons
 
 const b2Vec2 = Box2D.Common.Math.b2Vec2
@@ -60,14 +63,20 @@ function init() {
     world = new Box2D.Dynamics.b2World(new b2Vec2(0, -0.5), true)
 
     world.SetDebugDraw(debugDraw)
-    mapLoader(world, map)
+    mapLoader(world, json.map)
 
     const playerSpawn = findName('spawn', world)
-    
     if (playerSpawn) {
-        mapLoader(world, player, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})        
+        mapLoader(world, json.player, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})        
     } else {
         console.error('Missing player spawn')
+    }
+
+    const mothershipSpawn = findName('mothership_spawn', world)
+    if (mothershipSpawn) {
+        mapLoader(world, json.mothership, {x: mothershipSpawn.GetPosition().x, y: mothershipSpawn.GetPosition().y})        
+    } else {
+        console.error('Missing mothership spawn')
     }
 
     setupContacts(contactListener)

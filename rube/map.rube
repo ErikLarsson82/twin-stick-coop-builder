@@ -309,9 +309,9 @@
       },
       
       {
+        "active" : false,
         "angle" : 0,
         "angularVelocity" : 0,
-        "awake" : true,
         "id" : 7,
         "linearVelocity" : 0,
         "name" : "spawn",
@@ -469,6 +469,21 @@
         {
           "x" : 53.84939956665039,
           "y" : -7.674766540527344
+        },
+        "type" : "static"
+      },
+      
+      {
+        "active" : false,
+        "angle" : 0,
+        "angularVelocity" : 0,
+        "id" : 12,
+        "linearVelocity" : 0,
+        "name" : "mothership_spawn",
+        "position" : 
+        {
+          "x" : 22.78422737121582,
+          "y" : -15.67500495910645
         },
         "type" : "static"
       }
