@@ -10,7 +10,7 @@ const json = {
     player: _player,
     mothership: _mothership
 }
-var canvas, context, world, debugDraw, gamepad, contactListener, prevButtons
+var canvas, context, world, debugDraw, gamepad, contactListener
 
 const b2Vec2 = Box2D.Common.Math.b2Vec2
 
@@ -27,15 +27,19 @@ let camera = {
     y: 0
 }
 
-let playerAngle = 90
-
-const buttons = {
-    button_1: false,
-    shoulder_top_left: false,
-    shoulder_top_right: false,
-    axis_right: null,
-    axis_left: null
-}
+const players = new Array(4).fill().map((_, index) => ({
+    index,
+    connected: false,
+    body: null,
+    angle: 90,
+    buttons: {
+        button_1: false,
+        shoulder_top_left: false,
+        shoulder_top_right: false,
+        axis_right: null,
+        axis_left: null
+    }
+}))
 
 window.addEventListener('load', init)
 
@@ -45,9 +49,7 @@ let axis_left = null
 function init() {
 
     initGamepad()
-
-    prevButtons = Object.assign({}, buttons)
-
+    
     canvas = document.getElementById('canvas')
     context = canvas.getContext('2d')
 
@@ -67,7 +69,11 @@ function init() {
 
     const playerSpawn = findName('spawn', world)
     if (playerSpawn) {
-        mapLoader(world, json.player, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})        
+        for (let i = 0; i < players.length; i++) {
+            const [body] = mapLoader(world, json.player, {x: playerSpawn.GetPosition().x + (i * 5), y: playerSpawn.GetPosition().y})
+            body.name = 'player' + i
+            players[i].body = body
+        }
     } else {
         console.error('Missing player spawn')
     }
@@ -127,53 +133,55 @@ function aim(arr, magnitude = 1) {
     }
 }
 
-function updatePlayer() {
+function updatePlayers() {
 
-    const playerBody = findName("player1", world)
-    if (!playerBody) return
+    players.forEach(player => {
+        const { buttons, body, angle } = player
+        if (!body) return
 
-    if (buttons.shoulder_top_left) {
-      // camera movement!
-      if (buttons.axis_left) {
-            camera.x += buttons.axis_left[0] * -30
-            camera.y += buttons.axis_left[1] * 30
-        }  
-    } else {
-        // normal player movement
-        if (buttons.shoulder_top_right) {
-            const vec = box2dAngleToVector(playerBody.GetAngle())
-            setMagnitude(vec, 0.5)   
-            playerBody.ApplyImpulse(vec, playerBody.GetPosition())   
+        if (buttons.shoulder_top_left) {
+          // camera movement!
+          if (buttons.axis_left) {
+                camera.x += buttons.axis_left[0] * -30
+                camera.y += buttons.axis_left[1] * 30
+            }  
         } else {
-            playerBody.ApplyImpulse(aim(buttons.axis_left, 0.05), playerBody.GetPosition())
-        }
-        
-        if (buttons.axis_right) {
-            playerAngle += buttons.axis_right[0] * -0.1
-        }
-        let diff = playerAngle - playerBody.GetAngle()
+            // normal player movement
+            if (buttons.shoulder_top_right) {
+                const vec = box2dAngleToVector(body.GetAngle())
+                setMagnitude(vec, 0.5)   
+                body.ApplyImpulse(vec, body.GetPosition())   
+            } else {
+                body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
+            }
+            
+            if (buttons.axis_right) {
+                player.angle += buttons.axis_right[0] * -0.1
+            }
+            let diff = angle - body.GetAngle()
 
-        // Normalize difference into [-π, π]
-        diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+            // Normalize difference into [-π, π]
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff))
 
-        const turnSpeed = 5
-        playerBody.SetAngularVelocity(diff * turnSpeed)
-    }
-    
+            const turnSpeed = 5
+            body.SetAngularVelocity(diff * turnSpeed)
+        }
+    })
     
 }
 
-function drawPlayer() {
-    const playerBody = findName("player1", world)
-    const dotRed = sum(playerBody.GetPosition(), aim(buttons.axis_left))
-    const posA = box2dToScreenPosition(dotRed)
-    context.fillStyle = "red"
-    context.fillRect(posA.x, posA.y, 3, 3)
+function drawPlayers() {
+    players.forEach(({buttons, body}) => {
+        const dotRed = sum(body.GetPosition(), aim(buttons.axis_left))
+        const posA = box2dToScreenPosition(dotRed)
+        context.fillStyle = "red"
+        context.fillRect(posA.x, posA.y, 3, 3)
 
-    const dotGreen = sum(playerBody.GetPosition(), aim(buttons.axis_right))
-    const posB = box2dToScreenPosition(dotGreen)
-    context.fillStyle = "green"
-    context.fillRect(posB.x, posB.y, 3, 3)
+        const dotGreen = sum(body.GetPosition(), aim(buttons.axis_right))
+        const posB = box2dToScreenPosition(dotGreen)
+        context.fillStyle = "green"
+        context.fillRect(posB.x, posB.y, 3, 3)
+    })
     
 }
 
@@ -193,7 +201,7 @@ function setMagnitude(v, newLength) {
 function gameTick() {
     world.Step(delta, 4, 4)
 
-    updatePlayer()
+    updatePlayers()
     
     tickBodies()
 
@@ -208,12 +216,9 @@ function gameTick() {
     world.DrawDebugData()
     context.restore()
 
-    drawPlayer()
+    drawPlayers()
 
     drawMiniMap()
-
-    prevButtons = Object.assign({}, buttons)
-    
 }
 
 function drawMiniMap() {
@@ -350,21 +355,38 @@ function setupContacts(contactListener) {
 function initGamepad() {
     gamepad = new Gamepad()
 
-    gamepad.on('connect', e => console.log(`controller ${e.index} connected!`))
+    /*
+    const index = 0
+    for (let p in players) {
+        if (!p.connected) {
+            console.log('setting connected')
+            players[index].connected = true
+            break
+        } else {
+            index++
+        }
+    }
+    console.log(players)
+    */
+    gamepad.on('connect', e => {
+        console.log(`controller ${e.index} connected`)
+    })
 
-    gamepad.on('hold',    'shoulder_top_right ', () => buttons.shoulder_top_right = true)
-    gamepad.on('release', 'shoulder_top_right ', () => buttons.shoulder_top_right = false)
+    // const target = players[index].buttons
+    const p = players
+    gamepad.on('hold',    'shoulder_top_right ', e => p[e.player].buttons.shoulder_top_right = true)
+    gamepad.on('release', 'shoulder_top_right ', e => p[e.player].buttons.shoulder_top_right = false)
 
-    gamepad.on('hold',    'shoulder_top_left ', () => buttons.shoulder_top_left = true)
-    gamepad.on('release', 'shoulder_top_left ', () => buttons.shoulder_top_left = false)
+    gamepad.on('hold',    'shoulder_top_left ', e => p[e.player].buttons.shoulder_top_left = true)
+    gamepad.on('release', 'shoulder_top_left ', e => p[e.player].buttons.shoulder_top_left = false)
 
-    gamepad.on('hold',    'button_1', () => buttons.button_1 = true)
-    gamepad.on('release', 'button_1', () => buttons.button_1 = false)
+    gamepad.on('hold',    'button_1', e => p[e.player].buttons.button_1 = true)
+    gamepad.on('release', 'button_1', e => p[e.player].buttons.button_1 = false)
     
-    gamepad.on('hold',    'stick_axis_left', e => buttons.axis_left = e.value)
-    gamepad.on('release', 'stick_axis_left', () => buttons.axis_left = null)
+    gamepad.on('hold',    'stick_axis_left', e => p[e.player].buttons.axis_left = e.value)
+    gamepad.on('release', 'stick_axis_left', e => p[e.player].buttons.axis_left = null)
 
-    gamepad.on('hold',    'stick_axis_right', e => buttons.axis_right = e.value)
-    gamepad.on('release', 'stick_axis_right', () => buttons.axis_right = null)
+    gamepad.on('hold',    'stick_axis_right', e => p[e.player].buttons.axis_right = e.value)
+    gamepad.on('release', 'stick_axis_right', e => p[e.player].buttons.axis_right = null)
 
 }
