@@ -7,7 +7,7 @@ const placer = require('../json/placer.json')
 const remover = require('../json/remover.json')
 const pillar = require('../json/pillar.json')
 
-var canvas, context, world, debugDraw, gamepad, contactListener, prevButtons, pIdx
+var canvas, context, world, debugDraw, gamepad, contactListener, prevButtons
 
 const b2Vec2 = Box2D.Common.Math.b2Vec2
 
@@ -17,6 +17,16 @@ const delta = 1.0/FPS
 const WIDTH = 1920
 const HEIGHT = 1080
 
+let playerAngle = 90
+
+const buttons = {
+    button_1: false,
+    shoulder_top_left: false,
+    shoulder_top_right: false,
+    axis_right: null,
+    axis_left: null
+}
+
 window.addEventListener('load', init)
 
 const mousePointers = new Array(4).fill().map((_, idx) => ({ x: 100 + (idx*40), y: 30 }))
@@ -25,6 +35,8 @@ let axis_left = null
 function init() {
 
     initGamepad()
+
+    prevButtons = Object.assign({}, buttons)
 
     canvas = document.getElementById('canvas')
     context = canvas.getContext('2d')
@@ -38,12 +50,18 @@ function init() {
 
     contactListener = new Box2D.Dynamics.b2ContactListener()
 
-    world = new Box2D.Dynamics.b2World(new b2Vec2(0, -4), true)
+    world = new Box2D.Dynamics.b2World(new b2Vec2(0, -0.5), true)
 
     world.SetDebugDraw(debugDraw)
     mapLoader(world, map)
 
-    mapLoader(world, player, {x: 6.5, y: -11})
+    const playerSpawn = findName('spawn', world)
+    
+    if (playerSpawn) {
+        mapLoader(world, player, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})        
+    } else {
+        console.error('Missing player spawn')
+    }
 
     setupContacts(contactListener)
     world.SetContactListener(contactListener)
@@ -83,13 +101,13 @@ function sum(v1, v2) {
     }
 }
 
-function aim(arr) {
+function aim(arr, magnitude = 1) {
     if (!arr)
         return { x: 0, y: 0 }
 
     return {
-        x: buttons.axis_right[0] * 2,
-        y: buttons.axis_right[1] * -2
+        x: arr[0] * magnitude,
+        y: arr[1] * -magnitude
     }
 }
 
@@ -98,73 +116,64 @@ function updatePlayer() {
     const playerBody = findName("player1", world)
     if (!playerBody) return
 
-    // pressed
-    if (!prevButtons.shoulder_top_left && buttons.shoulder_top_left) {
-        var b = mapLoader(world, pillar, sum(playerBody.GetPosition(), aim(buttons.axis_right)))[0]
-        b.name = "pillar_" + pIdx
-        for (var ff = b.m_fixtureList; ff; ff = ff.m_next){
-            ff.m_filter.categoryBits = 0
-            ff.m_filter.maskBits = 65535
-        }
+    if (buttons.button_1) {
+        const vec = box2dAngleToVector(playerBody.GetAngle())
+        setMagnitude(vec, 0.5)   
+        playerBody.ApplyImpulse(vec, playerBody.GetPosition())   
+    } else {
+        playerBody.ApplyImpulse(aim(buttons.axis_left, 0.05), playerBody.GetPosition())
     }
+
+
     
-    //released
-    if (prevButtons.shoulder_top_left && !buttons.shoulder_top_left) {
-        var b = findName("pillar_" + pIdx, world)
-        for (var ff = b.m_fixtureList; ff; ff = ff.m_next){
-            ff.m_filter.categoryBits = 1
-            ff.m_filter.maskBits = 65535
-        }
-
-        pIdx++
+    if (buttons.axis_right) {
+        playerAngle += buttons.axis_right[0] * -0.1
     }
+    let diff = playerAngle - playerBody.GetAngle()
 
-    if (buttons.shoulder_top_left) {
-        console.log()
-        var a = aim(buttons.axis_right)
-        var b = findName("pillar_" + pIdx, world)
-        var pos = sum(playerBody.GetPosition(), a)
-        b.SetPosition(pos)
-        if (a.x !== 0 && a.y !== 0) {
-            var an = getAngle(rotate(Math.PI/2, a))
-            b.SetAngle(an)
-        }
-    }
+    // Normalize difference into [-π, π]
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff))
 
-    if (!prevButtons.button_1 && buttons.button_1) {
-        playerBody.ApplyImpulse(new b2Vec2(0, 10), playerBody.GetPosition())
-    }
-
-    if (buttons.axis_left_x !== null) {
-        playerBody.ApplyImpulse(new b2Vec2(buttons.axis_left_x / 10, 0), playerBody.GetPosition())
-    }
-
-    return
-
-    if (buttons.shoulder_top_right && buttons.axis_right !== null) {
-        mapLoader(world, placer, sum(playerBody.GetPosition(), aim(buttons.axis_right)))
-        buttons.shoulder_top_right = false
-    }
+    const turnSpeed = 5
+    playerBody.SetAngularVelocity(diff * turnSpeed)
+    
 }
 
 function drawPlayer() {
     const playerBody = findName("player1", world)
-    if (buttons.axis_right !== null) {
-        const dot = sum(playerBody.GetPosition(), aim(buttons.axis_right))
-        const pos = box2dToScreenPosition(dot)
-        context.fillStyle = "red"
-        context.fillRect(pos.x, pos.y, 3, 3)
-    }
+    const dotRed = sum(playerBody.GetPosition(), aim(buttons.axis_left))
+    const posA = box2dToScreenPosition(dotRed)
+    context.fillStyle = "red"
+    context.fillRect(posA.x, posA.y, 3, 3)
+
+    const dotGreen = sum(playerBody.GetPosition(), aim(buttons.axis_right))
+    const posB = box2dToScreenPosition(dotGreen)
+    context.fillStyle = "green"
+    context.fillRect(posB.x, posB.y, 3, 3)
+    
+}
+
+function box2dAngleToVector(angle) {
+    return new b2Vec2(Math.cos(angle), Math.sin(angle))
+}
+
+function setMagnitude(v, newLength) {
+  const len = v.Length()
+  if (len > 0) {
+    v.x *= newLength / len
+    v.y *= newLength / len
+  }
+  return v
 }
 
 function gameTick() {
     world.Step(delta, 4, 4)
 
-    //updatePlayer()
+    updatePlayer()
+    
+    tickBodies()
 
-    //tickBodies()
-
-    //removeBodies()
+    removeBodies()
 
     context.fillStyle = "lightgray"
     context.fillRect(0, 0, WIDTH, HEIGHT)
@@ -174,23 +183,34 @@ function gameTick() {
     world.DrawDebugData()
     context.restore()
 
-    //drawPlayer()
 
-    //prevButtons = Object.assign({}, buttons)
+
+    drawPlayer()
+
+    prevButtons = Object.assign({}, buttons)
     
-    const p1 = mousePointers[0]
-    if (axis_left) {
-        p1.x += axis_left[0] * 20
-        p1.y += axis_left[1] * 20
-    }
-    render()
 }
 
-function render() {
+function renderMousePointers() {
     mousePointers.forEach(({x, y, color}) => {
-        context.fillStyle = 'red'
+        context.fillStyle = 'green'
         context.fillRect(x, y, 20, 20)
     })
+}
+
+function turnToward(body, target) {
+    const targetAngle = Math.atan2(target[0], target[1])
+    const currentAngle = body.GetAngle()
+
+    let delta = targetAngle - currentAngle
+
+    while (delta >  Math.PI) delta -= 2 * Math.PI
+    while (delta < -Math.PI) delta += 2 * Math.PI
+
+    const turnStrength = 4
+    const angularImpulse = delta * turnStrength * body.GetInertia()
+
+    body.ApplyTorque(angularImpulse)
 }
 
 function tickBodies() {
@@ -224,54 +244,13 @@ function setupContacts(contactListener) {
 
     contactListener.BeginContact = contact => {
         
-        //console.log(contact.m_fixtureA.GetBody(), contact.m_fixtureB.GetBody())
-
         if (compare("remover","placer", contact)) {
             var target = name(contact.m_fixtureA) === "placer" ? contact.m_fixtureA : contact.m_fixtureB;
             target.GetBody().remove = true
         }
 
-        /*
-        if (genericCollisions.begin(game, contact))
-            return
-        
-        const contactGameObject1 = contact.m_fixtureA.GetBody().gameObject
-        const contactGameObject2 = contact.m_fixtureB.GetBody().gameObject
-
-        if (!contactGameObject1 || !contactGameObject2) return
-
-        customCollisions.forEach(element => {
-            const condition1 = element.obj1 === contactGameObject1.name && (element.obj2 === contactGameObject2.name || element.obj2 === null)
-            const condition2 = element.obj1 === contactGameObject2.name && (element.obj2 === contactGameObject1.name || element.obj2 === null)
-            if (condition1 || condition2) {
-                if (element.callback) element.callback()
-            }
-        })
-        */
     }
 
-    contactListener.EndContact = contact => {
-        
-        /*
-        // generic "Type" collisions
-        if (genericCollisions.end(game, contact))
-            return
-        
-        // Registered collisions
-        const contactGameObject1 = contact.m_fixtureA.GetBody().gameObject
-        const contactGameObject2 = contact.m_fixtureB.GetBody().gameObject
-
-        if (!contactGameObject1 || !contactGameObject2) return
-
-        customCollisions.forEach(element => {
-            const condition1 = element.obj1 === contactGameObject1.name && (element.obj2 === contactGameObject2.name || element.obj2 === null);
-            const condition2 = element.obj1 === contactGameObject2.name && (element.obj2 === contactGameObject1.name || element.obj2 === null);
-            if ((condition1 || condition2)) {
-                if (element.endCallback) element.endCallback()
-            }
-        })
-        */
-    }
 }
 
 function initGamepad() {
@@ -279,7 +258,6 @@ function initGamepad() {
 
     gamepad.on('connect', e => console.log(`controller ${e.index} connected!`))
 
-    /*
     gamepad.on('hold',    'shoulder_top_left ', () => buttons.shoulder_top_left = true)
     gamepad.on('release', 'shoulder_top_left ', () => buttons.shoulder_top_left = false)
 
@@ -288,25 +266,11 @@ function initGamepad() {
 
     gamepad.on('hold',    'button_1', () => buttons.button_1 = true)
     gamepad.on('release', 'button_1', () => buttons.button_1 = false)
-    */
     
-    gamepad.on('hold',    'stick_axis_left', e => axis_left = e.value)
-    gamepad.on('release', 'stick_axis_left', () => axis_left = null)
+    gamepad.on('hold',    'stick_axis_left', e => buttons.axis_left = e.value)
+    gamepad.on('release', 'stick_axis_left', () => buttons.axis_left = null)
 
-    //gamepad.on('hold',    'stick_axis_right', e => buttons.axis_right = e.value)
-    //gamepad.on('release', 'stick_axis_right', () => buttons.axis_right = null)
-
-    /*
-    gamepad.on('hold', 'd_pad_left', () => buttons.left = true)
-    gamepad.on('release', 'd_pad_left', () => buttons.left = false)
-
-    gamepad.on('hold', 'd_pad_right', () => buttons.right = true)
-    gamepad.on('release', 'd_pad_right', () => buttons.right = false)
-
-    gamepad.on('hold', 'd_pad_left', () => buttons.left = true)
-    gamepad.on('release', 'd_pad_left', () => buttons.left = false)
-    */
-    //gamepad.on('hold', 'stick_axis_right', e => buttons.axis_left = e.value[0])
-    //gamepad.on('release', 'd_pad_right', () => buttons.right = false)
+    gamepad.on('hold',    'stick_axis_right', e => buttons.axis_right = e.value)
+    gamepad.on('release', 'stick_axis_right', () => buttons.axis_right = null)
 
 }
