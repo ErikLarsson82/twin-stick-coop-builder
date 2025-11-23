@@ -35,6 +35,8 @@ let camera = {
 
 let mothershipResources = 0
 
+let enemies = []
+
 const players = new Array(4).fill().map((_, index) => ({
     index,
     connected: false,
@@ -42,8 +44,10 @@ const players = new Array(4).fill().map((_, index) => ({
     angle: 90,
     resources: 0,
     gun_cooldown: 0,
+    enemy_spawn_cooldown: 0,
     buttons: {
         button_1: false,
+        button_3: false,
         shoulder_top_left: false,
         shoulder_top_right: false,
         shoulder_bottom_right: false,
@@ -156,6 +160,13 @@ function sum(v1, v2) {
     }
 }
 
+function diff(v1, v2) {
+    return {
+        x: v1.x - v2.x,
+        y: v1.y - v2.y
+    }
+}
+
 function aim(arr, magnitude = 1) {
     if (!arr)
         return { x: 0, y: 0 }
@@ -166,13 +177,71 @@ function aim(arr, magnitude = 1) {
     }
 }
 
+function spawnEnemy() {
+    const DISTANCE = 30
+    const mothership = findName('mothership', world)
+    const pos = mothership.GetPosition()
+    const radians = Math.random()*(Math.PI*2)
+    const originalDirection = new b2Vec2(0, -DISTANCE)
+    const spawn = rotate(radians, originalDirection)
+
+    enemies.push({
+        state: 'APPROACH',
+        x: pos.x + spawn.x,
+        y: pos.y + spawn.y,
+        remove: false
+    })
+}
+
+function updateEnemies() {
+    const mothership = findName('mothership', world)
+    const bullets = findAllName('bullet', world)
+    bullets.forEach(b => {
+        enemies.forEach(e => {
+            const wrapped = { GetPosition: () => ({ x: e.x, y: e.y })}
+            if (distance(b, wrapped) < 1) {
+                e.remove = true
+            }    
+        })    
+        
+    })
+    enemies.forEach((e, idx) => {
+        const wrapped = { GetPosition: () => ({ x: e.x, y: e.y })}
+        if (distance(mothership, wrapped) < 3) {
+            e.state = 'ATTACK'
+        } else {
+            e.state = 'APPROACH'
+            
+            const _sum = diff(mothership.GetPosition(), wrapped.GetPosition())
+            
+            const _aim = aim([_sum.x, -_sum.y], 0.002)
+            e.x += _aim.x
+            e.y += _aim.y            
+        }        
+    })
+    enemies = enemies.filter(e => !e.remove)
+}
+
+function drawEnemies() {
+    enemies.forEach(e => {
+        context.fillStyle = e.state === 'APPROACH' ? 'gray' : 'red'
+        const pos = box2dToScreenPosition(e)
+        context.fillRect(pos.x, pos.y, 30, 30)    
+    })
+}
+
 function updatePlayers() {
 
     players.forEach((player, idx) => {
-        const { buttons, body, angle, gun_cooldown } = player
+        const { buttons, body, angle, gun_cooldown, enemy_spawn_cooldown } = player
         if (!body) return
         player.gun_cooldown = Math.max(0, gun_cooldown - 1)
+        player.enemy_spawn_cooldown = Math.max(0, enemy_spawn_cooldown - 1)
 
+        if (buttons.button_3 && enemy_spawn_cooldown === 0) {
+            player.enemy_spawn_cooldown = 10
+            spawnEnemy()
+        }
         if (buttons.shoulder_bottom_right && gun_cooldown === 0) {
             player.gun_cooldown = 15
             const vec = box2dAngleToVector(body.GetAngle())
@@ -273,6 +342,8 @@ function gameTick() {
     world.Step(delta, 4, 4)
 
     updatePlayers()
+
+    updateEnemies()
     
     removeBodies()
 
@@ -289,10 +360,13 @@ function gameTick() {
 
     drawGeodes()
 
+    drawEnemies()
+
     drawMiniMap()
 
     drawResourcesUI()
 }
+
 
 function drawResourcesUI() {
     context.fillStyle = 'black'
@@ -367,15 +441,11 @@ function drawMiniMap() {
     context.fillStyle = 'green'
     context.save()
     context.translate(x, y)
-
-
-    const DEBUG = false 
-    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
-        DEBUG && console.log('finding body')
+    
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {        
         const xf = body.GetTransform()
 
-        for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {
-            DEBUG && console.log('finding fixture')
+        for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {            
             const shape = fixture.GetShape()
 
             // Only handle polygon fixtures
@@ -384,14 +454,12 @@ function drawMiniMap() {
                 const count = shape.GetVertexCount()
 
                 context.beginPath()
-                for (let i = 0; i < count; i++) {
-                    DEBUG && console.log('finding i', i)
+                for (let i = 0; i < count; i++) {                    
                     const v = Box2D.Common.Math.b2Math.MulX(xf, vertices[i])
 
                     const x = (v.x * scale) + OFFSET.x
                     const y = -1 * (v.y * scale) + OFFSET.y
-
-                    DEBUG && console.log(x, y)
+                    
                     if (i === 0) context.moveTo(x, y)
                     else context.lineTo(x, y)
                 }
@@ -493,11 +561,6 @@ function makeDynamic(world, body) {
     fixDef.density = fx.density
     fixDef.restitution = 0
     fixDef.shape = fx.shape
-    /*fixDef.set_shape(fx.shape)
-    fixDef.set_density(fx.density)
-    fixDef.set_friction(fx.friction)
-    fixDef.set_restitution(fx.restitution)
-    fixDef.set_isSensor(fx.isSensor)*/
     newBody.CreateFixture(fixDef)
   })
 
@@ -539,6 +602,9 @@ function initGamepad() {
 
     gamepad.on('hold',    'button_1', e => p[e.player].buttons.button_1 = true)
     gamepad.on('release', 'button_1', e => p[e.player].buttons.button_1 = false)
+
+    gamepad.on('hold',    'button_3', e => p[e.player].buttons.button_3 = true)
+    gamepad.on('release', 'button_3', e => p[e.player].buttons.button_3 = false)
     
     gamepad.on('hold',    'stick_axis_left', e => p[e.player].buttons.axis_left = e.value)
     gamepad.on('release', 'stick_axis_left', e => p[e.player].buttons.axis_left = null)
