@@ -13,6 +13,22 @@
 			[
 				
 				{
+					"circle" : 
+					{
+						"center" : 
+						{
+							"x" : 0.003115799976512790,
+							"y" : 0.1805499941110611
+						},
+						"radius" : 0.5
+					},
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "mothership_collector",
+					"sensor" : true
+				},
+				
+				{
 					"density" : 1,
 					"friction" : 0.2,
 					"name" : "fixture0",
@@ -151,13 +167,13 @@
 				}
 			],
 			"linearVelocity" : 0,
-			"massData-I" : 14.38884258270264,
+			"massData-I" : 14.51262760162354,
 			"massData-center" : 
 			{
-				"x" : -3.190146458109666e-08,
-				"y" : 0.1404355913400650
+				"x" : 0.0002962697762995958,
+				"y" : 0.1442503035068512
 			},
-			"massData-mass" : 7.473593711853027,
+			"massData-mass" : 8.258992195129395,
 			"name" : "mothership",
 			"position" : 0,
 			"type" : 2

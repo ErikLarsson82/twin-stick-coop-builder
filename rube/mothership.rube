@@ -127,17 +127,38 @@
                 -0.3985587358474731
               ]
             }
+          },
+          
+          {
+            "density" : 1,
+            "friction" : 0.2,
+            "id" : 4,
+            "name" : "mothership_collector",
+            "sensor" : true,
+            "shapes" : 
+            [
+              
+              {
+                "radius" : 0.5,
+                "type" : "circle"
+              }
+            ],
+            "vertices" : 
+            {
+              "x" : [ 0.003115799976512790 ],
+              "y" : [ 0.1805499941110611 ]
+            }
           }
         ],
         "id" : 1,
         "linearVelocity" : 0,
-        "massData-I" : 14.38884258270264,
+        "massData-I" : 14.51262760162354,
         "massData-center" : 
         {
-          "x" : -3.190146458109666e-08,
-          "y" : 0.1404355913400650
+          "x" : 0.0002962697762995958,
+          "y" : 0.1442503035068512
         },
-        "massData-mass" : 7.473593711853027,
+        "massData-mass" : 8.258992195129395,
         "name" : "mothership",
         "position" : 0,
         "type" : "dynamic"

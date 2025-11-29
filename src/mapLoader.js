@@ -67,7 +67,8 @@ module.exports = function (world, map, offset) {
         fixDef.filter.categoryBits = fixtureData['filter-categoryBits'] || 1;
         fixDef.filter.maskBits = fixtureData['filter-maskBits'] || 65535;
 
-        body.CreateFixture(fixDef);
+        const fixture = body.CreateFixture(fixDef);
+        fixture.name = fixtureData.name
       }
     }
 

@@ -47,6 +47,7 @@ const players = new Array(4).fill().map((_, index) => ({
     enemy_spawn_cooldown: 0,
     buttons: {
         button_1: false,
+        button_2: false,
         button_3: false,
         shoulder_top_left: false,
         shoulder_top_right: false,
@@ -59,7 +60,6 @@ const players = new Array(4).fill().map((_, index) => ({
 window.addEventListener('load', init)
 
 const mousePointers = new Array(4).fill().map((_, idx) => ({ x: 100 + (idx*40), y: 30 }))
-let axis_left = null
 
 function init() {
 
@@ -232,7 +232,7 @@ function drawEnemies() {
 
 function updatePlayers() {
 
-    players.forEach((player, idx) => {
+    players.forEach(player => {
         const { buttons, body, angle, gun_cooldown, enemy_spawn_cooldown } = player
         if (!body) return
         player.gun_cooldown = Math.max(0, gun_cooldown - 1)
@@ -250,13 +250,15 @@ function updatePlayers() {
             setMagnitude(vec, 0.6)
             bullet.ApplyImpulse(vec, bullet.GetPosition())
         }
-        for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-            if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
-                geode_body.resources -= 1
-                player.resources += 1
+        if (buttons.button_2) {
+            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
+                    geode_body.resources -= 1
+                    player.resources += 1
 
-                if (geode_body.resources <= 0) {
-                    world.DestroyBody(geode_body)
+                    if (geode_body.resources <= 0) {
+                        world.DestroyBody(geode_body)
+                    }
                 }
             }
         }
@@ -347,14 +349,7 @@ function gameTick() {
     
     removeBodies()
 
-    context.fillStyle = "lightgray"
-    context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
-
-    context.save()
-    context.scale(1, -1)
-    context.translate(camera.x, camera.y)
-    world.DrawDebugData()
-    context.restore()
+    drawWorld()
 
     drawPlayers()
 
@@ -365,6 +360,17 @@ function gameTick() {
     drawMiniMap()
 
     drawResourcesUI()
+}
+
+function drawWorld() {
+    context.fillStyle = "lightgray"
+    context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+
+    context.save()
+    context.scale(1, -1)
+    context.translate(camera.x, camera.y)
+    world.DrawDebugData()
+    context.restore()
 }
 
 
@@ -567,20 +573,40 @@ function makeDynamic(world, body) {
   return newBody
 }
 
+const hasSensor = (contact) => {
+    return contact.m_fixtureA.m_isSensor || contact.m_fixtureB.m_isSensor
+}
+const hasFixtureName = (contact, name) => {
+    return contact.m_fixtureA.name === name || contact.m_fixtureB.name === name
+}
+const hasBodyName = (contact, name) => {
+    return contact.m_fixtureA.m_body.name === name || contact.m_fixtureB.m_body.name === name
+}
+const getBodyName = (contact, name) => {
+    return contact.m_fixtureA.m_body.name === name ? contact.m_fixtureA.m_body : contact.m_fixtureB.m_body
+}
+
 function setupContacts(contactListener) {
 
     contactListener.BeginContact = contact => {
-        if (contact.m_fixtureA.m_body.name === 'bullet' || contact.m_fixtureB.m_body.name === 'bullet') {
-            const bullet = contact.m_fixtureA.m_body.name === 'bullet' ? contact.m_fixtureA.m_body : contact.m_fixtureB.m_body
+        if (hasBodyName(contact, 'bullet')) {
+            const bullet = getBodyName(contact, 'bullet')
             bullet.remove = true
 
-            if (contact.m_fixtureA.m_body.name === 'asteroid' || contact.m_fixtureB.m_body.name === 'asteroid') {
-                const asteroid = contact.m_fixtureA.m_body.name === 'asteroid' ? contact.m_fixtureA.m_body : contact.m_fixtureB.m_body
+            if (hasBodyName(contact, 'asteroid')) {
+                const asteroid = getBodyName(contact, 'asteroid')
                 asteroid.hp -= 1
                 if (asteroid.hp === 0) {
                     asteroid.remove = true
                 }
             }
+        }
+        if (hasFixtureName(contact, 'mothership_collector') && hasBodyName(contact, 'geode')) {
+            const geode = getBodyName(contact, 'geode')
+            if (!geode.remove) {
+                mothershipResources += 30
+            }
+            geode.remove = true
         }
     }
 }
@@ -602,6 +628,9 @@ function initGamepad() {
 
     gamepad.on('hold',    'button_1', e => p[e.player].buttons.button_1 = true)
     gamepad.on('release', 'button_1', e => p[e.player].buttons.button_1 = false)
+
+    gamepad.on('hold',    'button_2', e => p[e.player].buttons.button_2 = true)
+    gamepad.on('release', 'button_2', e => p[e.player].buttons.button_2 = false)
 
     gamepad.on('hold',    'button_3', e => p[e.player].buttons.button_3 = true)
     gamepad.on('release', 'button_3', e => p[e.player].buttons.button_3 = false)
