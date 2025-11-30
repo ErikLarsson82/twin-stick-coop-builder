@@ -37,6 +37,10 @@ let mothershipResources = 0
 
 let enemies = []
 
+const devices = ['NONE', 'LIFTER', 'DAMPER']
+const gravityPresets = [0, -0.5, -1, -2, -5, -10]
+let gravityIdx = 1
+
 const players = new Array(4).fill().map((_, index) => ({
     index,
     connected: false,
@@ -45,10 +49,12 @@ const players = new Array(4).fill().map((_, index) => ({
     resources: 0,
     gun_cooldown: 0,
     enemy_spawn_cooldown: 0,
+    device: 'NONE',
     buttons: {
         button_1: false,
         button_2: false,
         button_3: false,
+        button_4: false,
         shoulder_top_left: false,
         shoulder_top_right: false,
         shoulder_bottom_right: false,
@@ -77,7 +83,7 @@ function init() {
 
     contactListener = new Box2D.Dynamics.b2ContactListener()
 
-    world = new Box2D.Dynamics.b2World(new b2Vec2(0, -0.5), true)
+    world = new Box2D.Dynamics.b2World(new b2Vec2(0, gravityPresets[1]), true)
 
     world.SetDebugDraw(debugDraw)
     mapLoader(world, json.map)
@@ -97,13 +103,14 @@ function init() {
         const [geode] = mapLoader(world, json.geodes, {x: node.GetPosition().x, y: node.GetPosition().y})
         geode.name = "geode"
         geode.resources = 60
+        geode.SetAngularVelocity(10)        
     })
 
     findAllName('asteroid_spawn', world).forEach(node => {
         const [asteroid] = mapLoader(world, json.asteroid, {x: node.GetPosition().x, y: node.GetPosition().y})
         asteroid.name = "asteroid"
         asteroid.hp = 6
-    })    
+    })
 
     const mothershipSpawn = findName('mothership_spawn', world)
     if (mothershipSpawn) {
@@ -117,6 +124,34 @@ function init() {
 
     setInterval(gameTick, (1 / FPS) * 1000)
 }
+
+
+function gameTick() {
+    world.Step(delta, 4, 4)
+
+    updateMothership()
+
+    updateGeodes()
+
+    updatePlayers()
+
+    updateEnemies()
+    
+    removeBodies()
+
+    drawWorld()
+
+    drawPlayers()
+
+    drawGeodes()
+
+    drawEnemies()
+
+    drawMiniMap()
+
+    drawResourcesUI()
+}
+
 
 function findName(name, world) {
     for (var bb = world.m_bodyList; bb; bb = bb.m_next){
@@ -230,6 +265,24 @@ function drawEnemies() {
     })
 }
 
+function updateMothership() {
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (body.name === 'mothership') {
+            body.SetAngularDamping(0)
+            body.SetLinearDamping(0)
+        }
+    }
+}
+
+function updateGeodes() {
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (body.name === 'geode') {
+            body.SetAngularDamping(0)
+            body.SetLinearDamping(0)
+        }
+    }
+}
+
 function updatePlayers() {
 
     players.forEach(player => {
@@ -261,6 +314,39 @@ function updatePlayers() {
                     }
                 }
             }
+        }
+
+        if (buttons.button_1) {
+            if (player.device === 'NONE') {
+                
+            } else if (player.device === 'LIFTER') {
+                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
+                        geode_body.ApplyImpulse({ x: 0, y: 1 }, geode_body.GetPosition())
+                    }
+                }
+                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
+                        mothership.ApplyImpulse({ x: 0, y: 1 }, mothership.GetPosition())               
+                    }
+                }
+            } else if (player.device === 'DAMPER') {
+                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
+                        geode_body.SetAngularDamping(1)
+                        geode_body.SetLinearDamping(5)
+                        geode_body.ApplyImpulse(new b2Vec2(0,0.03), geode_body.GetPosition())
+                    }
+                }
+                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
+                        mothership.SetAngularDamping(1)
+                        mothership.SetLinearDamping(5)
+                        mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
+                    }
+                }
+            } 
+            
         }
     
         for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
@@ -313,16 +399,29 @@ function distance(bodyA, bodyB) {
 }
 
 function drawPlayers() {
-    players.forEach(({buttons, body}) => {
-        const dotRed = sum(body.GetPosition(), aim(buttons.axis_left))
+    players.forEach(({buttons, body, device}) => {
+        const bodyPos = body.GetPosition()
+        const dotRed = sum(bodyPos, aim(buttons.axis_left))
         const posA = box2dToScreenPosition(dotRed)
         context.fillStyle = "red"
         context.fillRect(posA.x, posA.y, 3, 3)
 
-        const dotGreen = sum(body.GetPosition(), aim(buttons.axis_right))
+        const dotGreen = sum(bodyPos, aim(buttons.axis_right))
         const posB = box2dToScreenPosition(dotGreen)
         context.fillStyle = "green"
         context.fillRect(posB.x, posB.y, 3, 3)
+
+        if (buttons.button_1 && ['DAMPER', 'LIFTER'].includes(device)) {
+            const circlePos = box2dToScreenPosition(bodyPos)
+            context.globalAlpha = 0.1
+            context.strokeStyle = "black"
+            context.fillStyle = "blue"
+            context.beginPath()
+            context.arc(circlePos.x, circlePos.y, 140, 0, 2 * Math.PI)
+            context.stroke()
+            context.fill()
+            context.globalAlpha = 1
+        }
     })
     
 }
@@ -340,28 +439,6 @@ function setMagnitude(v, newLength) {
   return v
 }
 
-function gameTick() {
-    world.Step(delta, 4, 4)
-
-    updatePlayers()
-
-    updateEnemies()
-    
-    removeBodies()
-
-    drawWorld()
-
-    drawPlayers()
-
-    drawGeodes()
-
-    drawEnemies()
-
-    drawMiniMap()
-
-    drawResourcesUI()
-}
-
 function drawWorld() {
     context.fillStyle = "lightgray"
     context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -376,13 +453,16 @@ function drawWorld() {
 
 function drawResourcesUI() {
     context.fillStyle = 'black'
-    context.fillRect(300, 900, 300, 180)
+    context.fillRect(300, 900, 460, 180)
+    context.fillRect(1200, 900, 200, 70)
+    
     context.font = "26px serif"
     context.fillStyle = 'white'
-    context.fillText("Mothership geodes: " + mothershipResources, 320, 930);
+    context.fillText("Mothership geodes: " + mothershipResources, 320, 930)
     players.forEach((p, idx) => {
-        context.fillText(`Player ${idx+1} geodes: ${players[idx].resources}`, 320, 960 + (idx*30));    
+        context.fillText(`Player ${idx+1} geodes: ${players[idx].resources}    device: ${players[idx].device}`, 320, 960 + (idx*30))
     })
+    context.fillText("Gravity:" + gravityPresets[gravityIdx], 1200, 930)
 }
 
 function drawGeodes() {
@@ -611,6 +691,20 @@ function setupContacts(contactListener) {
     }
 }
 
+const cycleDevice = (name) => {
+    const index = devices.findIndex((x) => x === name)
+    if (index === -1)
+        throw new Error('Cannot find device', name)
+
+    return devices[(index + 1) % devices.length]
+}
+
+const cycleGravity = () => {
+    gravityIdx = (gravityIdx + 1) % gravityPresets.length
+    world.SetGravity(new b2Vec2(0, gravityPresets[gravityIdx]))
+    world.ClearForces()
+}
+
 function initGamepad() {
     gamepad = new Gamepad()
     const p = players
@@ -635,10 +729,16 @@ function initGamepad() {
     gamepad.on('hold',    'button_3', e => p[e.player].buttons.button_3 = true)
     gamepad.on('release', 'button_3', e => p[e.player].buttons.button_3 = false)
     
+    gamepad.on('hold',    'button_4', e => p[e.player].buttons.button_4 = true)
+    gamepad.on('release', 'button_4', e => p[e.player].buttons.button_4 = false)
+    
     gamepad.on('hold',    'stick_axis_left', e => p[e.player].buttons.axis_left = e.value)
     gamepad.on('release', 'stick_axis_left', e => p[e.player].buttons.axis_left = null)
 
     gamepad.on('hold',    'stick_axis_right', e => p[e.player].buttons.axis_right = e.value)
     gamepad.on('release', 'stick_axis_right', e => p[e.player].buttons.axis_right = null)
-
+    
+    gamepad.on('press',   'd_pad_up', e => p[e.player].device = cycleDevice(p[e.player].device))
+    gamepad.on('press',   'select', e => cycleGravity())
+    
 }

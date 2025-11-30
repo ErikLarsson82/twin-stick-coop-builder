@@ -324,6 +324,21 @@
       },
       
       {
+        "active" : false,
+        "angle" : 0,
+        "angularVelocity" : 0,
+        "id" : 9,
+        "linearVelocity" : 0,
+        "name" : "geode_spawn",
+        "position" : 
+        {
+          "x" : 11.28810882568359,
+          "y" : -4.274044036865234
+        },
+        "type" : "static"
+      },
+      
+      {
         "angle" : 0,
         "angularVelocity" : 0,
         "awake" : true,

@@ -13,6 +13,20 @@
 			"name" : "geode_spawn",
 			"position" : 
 			{
+				"x" : 11.28810882568359,
+				"y" : -4.274044036865234
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "geode_spawn",
+			"position" : 
+			{
 				"x" : 5.562355041503906,
 				"y" : -10.19659137725830
 			},
