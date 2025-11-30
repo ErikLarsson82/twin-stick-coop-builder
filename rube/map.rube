@@ -309,6 +309,21 @@
       },
       
       {
+        "angle" : 0,
+        "angularVelocity" : 0,
+        "awake" : true,
+        "id" : 6,
+        "linearVelocity" : 0,
+        "name" : "damper_spawn",
+        "position" : 
+        {
+          "x" : 12.90860843658447,
+          "y" : -5.764071464538574
+        },
+        "type" : "static"
+      },
+      
+      {
         "active" : false,
         "angle" : 0,
         "angularVelocity" : 0,

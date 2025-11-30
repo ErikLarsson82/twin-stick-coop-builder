@@ -7,6 +7,7 @@ const _mothership = require('../json/mothership.json')
 const _geodes = require('../json/geodes.json')
 const _bullet = require('../json/bullet.json')
 const _asteroid = require('../json/asteroid.json')
+const _damper = require('../json/damper.json')
 
 const json = {
     map: _map,
@@ -15,6 +16,7 @@ const json = {
     geodes: _geodes,
     bullet: _bullet,
     asteroid: _asteroid,
+    damper: _damper,
 }
 var canvas, context, world, debugDraw, gamepad, contactListener
 
@@ -112,6 +114,12 @@ function init() {
         asteroid.hp = 6
     })
 
+    findAllName('damper_spawn', world).forEach(node => {
+        const [damper] = mapLoader(world, json.damper, {x: node.GetPosition().x, y: node.GetPosition().y})
+        damper.name = "damper"
+        damper.hp = 1
+    })
+
     const mothershipSpawn = findName('mothership_spawn', world)
     if (mothershipSpawn) {
         mapLoader(world, json.mothership, {x: mothershipSpawn.GetPosition().x, y: mothershipSpawn.GetPosition().y})
@@ -130,8 +138,10 @@ function gameTick() {
     world.Step(delta, 4, 4)
 
     updateMothership()
-
+    
     updateGeodes()
+
+    updateDampers()
 
     updatePlayers()
 
@@ -144,6 +154,8 @@ function gameTick() {
     drawPlayers()
 
     drawGeodes()
+
+    drawDampers()
 
     drawEnemies()
 
@@ -228,6 +240,28 @@ function spawnEnemy() {
     })
 }
 
+function updateDampers() {
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (body.name === 'damper') {
+            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                if (geode_body.name === 'geode' && distance(body, geode_body) < 3.5) {
+                    geode_body.SetAngularDamping(1)
+                    geode_body.SetLinearDamping(5)
+                    geode_body.ApplyImpulse(new b2Vec2(0,0.03), geode_body.GetPosition())
+                }
+            }
+            for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                if (mothership.name === 'mothership' && distance(body, mothership) < 3.5) {
+                    mothership.SetAngularDamping(1)
+                    mothership.SetLinearDamping(5)
+                    mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
+                }
+            }
+        }
+    }
+    
+}
+
 function updateEnemies() {
     const mothership = findName('mothership', world)
     const bullets = findAllName('bullet', world)
@@ -255,14 +289,6 @@ function updateEnemies() {
         }        
     })
     enemies = enemies.filter(e => !e.remove)
-}
-
-function drawEnemies() {
-    enemies.forEach(e => {
-        context.fillStyle = e.state === 'APPROACH' ? 'gray' : 'red'
-        const pos = box2dToScreenPosition(e)
-        context.fillRect(pos.x, pos.y, 30, 30)    
-    })
 }
 
 function updateMothership() {
@@ -387,17 +413,6 @@ function updatePlayers() {
     
 }
 
-function distance(bodyA, bodyB) {
-    let posA = bodyA.GetPosition()
-    let posB = bodyB.GetPosition()
-
-    let dx = posB.x - posA.x
-    let dy = posB.y - posA.y
-    let distance = Math.sqrt(dx * dx + dy * dy)
-
-    return distance
-}
-
 function drawPlayers() {
     players.forEach(({buttons, body, device}) => {
         const bodyPos = body.GetPosition()
@@ -426,17 +441,28 @@ function drawPlayers() {
     
 }
 
-function box2dAngleToVector(angle) {
-    return new b2Vec2(Math.cos(angle), Math.sin(angle))
+function drawDampers() {
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (body.name === 'damper') {
+            const circlePos = box2dToScreenPosition(body.GetPosition())
+            context.globalAlpha = 0.1
+            context.strokeStyle = "black"
+            context.fillStyle = "blue"
+            context.beginPath()
+            context.arc(circlePos.x, circlePos.y, 140, 0, 2 * Math.PI)
+            context.stroke()
+            context.fill()
+            context.globalAlpha = 1        
+        }
+    }
 }
 
-function setMagnitude(v, newLength) {
-  const len = v.Length()
-  if (len > 0) {
-    v.x *= newLength / len
-    v.y *= newLength / len
-  }
-  return v
+function drawEnemies() {
+    enemies.forEach(e => {
+        context.fillStyle = e.state === 'APPROACH' ? 'gray' : 'red'
+        const pos = box2dToScreenPosition(e)
+        context.fillRect(pos.x, pos.y, 30, 30)    
+    })
 }
 
 function drawWorld() {
@@ -449,7 +475,6 @@ function drawWorld() {
     world.DrawDebugData()
     context.restore()
 }
-
 
 function drawResourcesUI() {
     context.fillStyle = 'black'
@@ -564,6 +589,30 @@ function drawMiniMap() {
 
     context.restore()
     context.restore()
+}
+
+function distance(bodyA, bodyB) {
+    let posA = bodyA.GetPosition()
+    let posB = bodyB.GetPosition()
+
+    let dx = posB.x - posA.x
+    let dy = posB.y - posA.y
+    let distance = Math.sqrt(dx * dx + dy * dy)
+
+    return distance
+}
+
+function box2dAngleToVector(angle) {
+    return new b2Vec2(Math.cos(angle), Math.sin(angle))
+}
+
+function setMagnitude(v, newLength) {
+  const len = v.Length()
+  if (len > 0) {
+    v.x *= newLength / len
+    v.y *= newLength / len
+  }
+  return v
 }
 
 function renderMousePointers() {
@@ -742,3 +791,4 @@ function initGamepad() {
     gamepad.on('press',   'select', e => cycleGravity())
     
 }
+
