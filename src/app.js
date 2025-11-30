@@ -39,7 +39,7 @@ let mothershipResources = 0
 
 let enemies = []
 
-const devices = ['NONE', 'LIFTER', 'DAMPER']
+const devices = ['NONE', 'LIFTER', 'DAMPER', 'PLACE_DAMPER', 'TRACTOR_BEAM', 'FORCE_FIELD']
 const gravityPresets = [0, -0.5, -1, -2, -5, -10]
 let gravityIdx = 1
 
@@ -52,6 +52,7 @@ const players = new Array(4).fill().map((_, index) => ({
     gun_cooldown: 0,
     enemy_spawn_cooldown: 0,
     device: 'NONE',
+    spawn_stuff_reset: true,
     buttons: {
         button_1: false,
         button_2: false,
@@ -155,6 +156,8 @@ function gameTick() {
 
     drawGeodes()
 
+    drawLava()
+
     drawDampers()
 
     drawEnemies()
@@ -163,7 +166,6 @@ function gameTick() {
 
     drawResourcesUI()
 }
-
 
 function findName(name, world) {
     for (var bb = world.m_bodyList; bb; bb = bb.m_next){
@@ -342,6 +344,7 @@ function updatePlayers() {
             }
         }
 
+        if (!buttons.button_1) player.spawn_stuff_reset = true
         if (buttons.button_1) {
             if (player.device === 'NONE') {
                 
@@ -371,7 +374,52 @@ function updatePlayers() {
                         mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
                     }
                 }
-            } 
+            } else if (player.device === 'PLACE_DAMPER' && player.spawn_stuff_reset) {
+                player.spawn_stuff_reset = false
+                const target = box2dAngleToVector(player.body.GetAngle())
+                setMagnitude(target, 4)
+                const damperPos = {
+                    x: body.GetPosition().x + target.x,
+                    y: body.GetPosition().y + target.y
+                }
+                const [damper] = mapLoader(world, json.damper, damperPos)
+                damper.name = "damper"
+                damper.hp = 1
+            } else if (player.device === 'TRACTOR_BEAM') {
+                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
+                        const diff_vec = diff(geode_body.GetPosition(), player.body.GetPosition())
+                        diff_vec.x *= -0.1
+                        diff_vec.y *= -0.1
+                        geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
+                    }
+                }
+                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
+                        const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
+                        diff_vec.x *= -0.1
+                        diff_vec.y *= -0.1
+                        mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
+                    }
+                }
+            } else if (player.device === 'FORCE_FIELD') {
+                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
+                        const diff_vec = diff(geode_body.GetPosition(), player.body.GetPosition())
+                        diff_vec.x *= 0.1
+                        diff_vec.y *= 0.1
+                        geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
+                    }
+                }
+                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
+                        const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
+                        diff_vec.x *= 0.1
+                        diff_vec.y *= 0.1
+                        mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
+                    }
+                }
+            }
             
         }
     
@@ -413,6 +461,19 @@ function updatePlayers() {
     
 }
 
+const colors = {
+    DAMPER: 'blue',
+    LIFTER: '#6b72d1',
+    TRACTOR_BEAM: '#6bbdd1',
+    FORCE_FIELD: '#6bd186',
+}
+const circleSize = {
+    DAMPER: 140,
+    LIFTER: 140,
+    TRACTOR_BEAM: 170,
+    FORCE_FIELD: 170,
+}
+
 function drawPlayers() {
     players.forEach(({buttons, body, device}) => {
         const bodyPos = body.GetPosition()
@@ -426,13 +487,13 @@ function drawPlayers() {
         context.fillStyle = "green"
         context.fillRect(posB.x, posB.y, 3, 3)
 
-        if (buttons.button_1 && ['DAMPER', 'LIFTER'].includes(device)) {
+        if (buttons.button_1 && ['DAMPER', 'LIFTER', 'TRACTOR_BEAM', 'FORCE_FIELD'].includes(device)) {
             const circlePos = box2dToScreenPosition(bodyPos)
             context.globalAlpha = 0.1
             context.strokeStyle = "black"
-            context.fillStyle = "blue"
+            context.fillStyle = colors[device]
             context.beginPath()
-            context.arc(circlePos.x, circlePos.y, 140, 0, 2 * Math.PI)
+            context.arc(circlePos.x, circlePos.y, circleSize[device], 0, 2 * Math.PI)
             context.stroke()
             context.fill()
             context.globalAlpha = 1
@@ -478,14 +539,14 @@ function drawWorld() {
 
 function drawResourcesUI() {
     context.fillStyle = 'black'
-    context.fillRect(300, 900, 460, 180)
+    context.fillRect(250, 900, 540, 180)
     context.fillRect(1200, 900, 200, 70)
     
     context.font = "26px serif"
     context.fillStyle = 'white'
-    context.fillText("Mothership geodes: " + mothershipResources, 320, 930)
+    context.fillText("Mothership geodes: " + mothershipResources, 270, 930)
     players.forEach((p, idx) => {
-        context.fillText(`Player ${idx+1} geodes: ${players[idx].resources}    device: ${players[idx].device}`, 320, 960 + (idx*30))
+        context.fillText(`Player ${idx+1} geodes: ${players[idx].resources}    device: ${players[idx].device}`, 270, 960 + (idx*30))
     })
     context.fillText("Gravity:" + gravityPresets[gravityIdx], 1200, 930)
 }
@@ -528,6 +589,43 @@ function drawGeodes() {
     context.restore()
 }
 
+function drawLava() {
+    context.save()
+    context.translate(camera.x, -camera.y)
+    context.fillStyle = '#e36d6d'
+    
+    const scale = PHYSICS_SCALE
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (body.name === 'lava') {
+            const xf = body.GetTransform()
+
+            for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {
+                const shape = fixture.GetShape()
+
+                // Only handle polygon fixtures
+                if (shape.GetType() === Box2D.Collision.Shapes.b2Shape.e_polygonShape) {
+                    const vertices = shape.GetVertices()
+                    const count = shape.GetVertexCount()
+
+                    context.beginPath()
+                    for (let i = 0; i < count; i++) {
+                        const v = Box2D.Common.Math.b2Math.MulX(xf, vertices[i])
+
+                        const x = (v.x * scale)
+                        const y = -1 * (v.y * scale)
+
+                        if (i === 0) context.moveTo(x, y)
+                        else context.lineTo(x, y)
+                    }
+                    context.closePath()
+                    context.fill()
+                }
+            }
+        }
+    }
+    context.restore()
+}
+
 function drawMiniMap() {
     const x = 810
     const y = 890
@@ -543,17 +641,20 @@ function drawMiniMap() {
     context.closePath()
     context.clip()
 
-    const scale = 1
+    const scale = 1.8
     const OFFSET = { x: 100, y: 100 }
     
     context.fillStyle = 'black'
     context.fillRect(x, y, width, height)
 
     context.fillStyle = 'green'
+    context.globalAlpha = 0.6
     context.save()
     context.translate(x, y)
     
     for (let body = world.GetBodyList(); body; body = body.GetNext()) {        
+        if (['player0', 'player1', 'player2', 'player3', 'geode'].includes(body.name)) continue
+
         const xf = body.GetTransform()
 
         for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {            
@@ -563,6 +664,9 @@ function drawMiniMap() {
             if (shape.GetType() === Box2D.Collision.Shapes.b2Shape.e_polygonShape) {
                 const vertices = shape.GetVertices()
                 const count = shape.GetVertexCount()
+
+                context.fillStyle = 'green'
+                context.globalAlpha = 0.6
 
                 context.beginPath()
                 for (let i = 0; i < count; i++) {                    
@@ -579,13 +683,51 @@ function drawMiniMap() {
             }
         }
     }
+    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+        if (['player0', 'player1', 'player2', 'player3'].includes(body.name)) {
+            context.fillStyle = 'green'
+            context.globalAlpha = 1
+            context.beginPath()
+            const x = (body.GetPosition().x * scale) + OFFSET.x
+            const y = -1 * (body.GetPosition().y * scale) + OFFSET.y
+            context.arc(x, y, 2.5, 0, Math.PI * 2)
+            context.closePath()
+            context.fill()
+        }
+        if (body.name === 'geode') {
+            context.fillStyle = 'purple'
+            context.globalAlpha = 1
+            context.beginPath()
+            const x = (body.GetPosition().x * scale) + OFFSET.x
+            const y = -1 * (body.GetPosition().y * scale) + OFFSET.y
+            context.arc(x, y, 2.5, 0, Math.PI * 2)
+            context.closePath()
+            context.fill()
+        }
+    }
+
+    enemies.forEach(enemy => {
+        context.fillStyle = 'red'
+        context.globalAlpha = 1
+        context.beginPath()
+        const x = (enemy.x * scale) + OFFSET.x
+        const y = -1 * (enemy.y * scale) + OFFSET.y
+        context.arc(x, y, 1.5, 0, Math.PI * 2)
+        context.closePath()
+        context.fill()
+    })
+    
+    context.globalAlpha = 0.6
     context.strokeStyle = 'red'
+    context.strokeWidth = 1
     context.strokeRect(
         (-camera.x/PHYSICS_SCALE) + OFFSET.x,
         (camera.y/PHYSICS_SCALE) + OFFSET.y,
         (SCREEN_WIDTH*(scale/PHYSICS_SCALE)),
         (SCREEN_HEIGHT*(scale/PHYSICS_SCALE))
     )
+    context.globalAlpha = 1
+    context.strokeWidth = 1
 
     context.restore()
     context.restore()
@@ -718,6 +860,19 @@ const getBodyName = (contact, name) => {
 function setupContacts(contactListener) {
 
     contactListener.BeginContact = contact => {
+        if (hasBodyName(contact, 'lava') && hasBodyName(contact, 'geode')) {
+            const geode = getBodyName(contact, 'geode')
+            geode.remove = true
+            return
+        }        
+        if (hasFixtureName(contact, 'mothership_collector') && hasBodyName(contact, 'geode')) {
+            const geode = getBodyName(contact, 'geode')
+            if (!geode.remove) {
+                mothershipResources += 30
+            }
+            geode.remove = true
+            return
+        }
         if (hasBodyName(contact, 'bullet')) {
             const bullet = getBodyName(contact, 'bullet')
             bullet.remove = true
@@ -729,23 +884,31 @@ function setupContacts(contactListener) {
                     asteroid.remove = true
                 }
             }
-        }
-        if (hasFixtureName(contact, 'mothership_collector') && hasBodyName(contact, 'geode')) {
-            const geode = getBodyName(contact, 'geode')
-            if (!geode.remove) {
-                mothershipResources += 30
-            }
-            geode.remove = true
-        }
+        }        
+        if (hasBodyName(contact, 'damper') && hasBodyName(contact, 'bullet')) {
+            const damper = getBodyName(contact, 'damper')
+            const bullet = getBodyName(contact, 'bullet')
+            damper.remove = true
+            bullet.remove = true
+        }        
     }
 }
 
-const cycleDevice = (name) => {
+const cycleDeviceUp = (name) => {
     const index = devices.findIndex((x) => x === name)
     if (index === -1)
         throw new Error('Cannot find device', name)
 
     return devices[(index + 1) % devices.length]
+}
+
+const cycleDeviceDown = (name) => {
+    let index = devices.findIndex((x) => x === name)
+    if (index === -1)
+        throw new Error('Cannot find device', name)
+
+    index -= 1
+    return devices[index === -1 ? devices.length-1 : index]
 }
 
 const cycleGravity = () => {
@@ -787,7 +950,10 @@ function initGamepad() {
     gamepad.on('hold',    'stick_axis_right', e => p[e.player].buttons.axis_right = e.value)
     gamepad.on('release', 'stick_axis_right', e => p[e.player].buttons.axis_right = null)
     
-    gamepad.on('press',   'd_pad_up', e => p[e.player].device = cycleDevice(p[e.player].device))
+    gamepad.on('press',   'd_pad_up', e => p[e.player].device = cycleDeviceUp(p[e.player].device))
+    gamepad.on('press',   'd_pad_down', e => p[e.player].device = cycleDeviceDown(p[e.player].device))
+    gamepad.on('press',   'd_pad_left', e => p[e.player].device = 'TRACTOR_BEAM')
+    gamepad.on('press',   'd_pad_right', e => p[e.player].device = 'FORCE_FIELD')
     gamepad.on('press',   'select', e => cycleGravity())
     
 }
