@@ -2,7 +2,8 @@ const Gamepad = require('./gamepad')
 const Box2D = require('./Box2D-module')
 const mapLoader = require('./mapLoader')
 const _map = require('../json/map.json')
-const _player = require('../json/player.json')
+const _ship_concorde = require('../json/ship_concorde.json')
+const _astronaut = require('../json/astronaut.json')
 const _mothership = require('../json/mothership.json')
 const _geodes = require('../json/geodes.json')
 const _bullet = require('../json/bullet.json')
@@ -12,12 +13,13 @@ const ship_interior_spec = require('../ship_interior/ship.json').ship
 
 const json = {
     map: _map,
-    player: _player,
+    ship_concorde: _ship_concorde,
     mothership: _mothership,
     geodes: _geodes,
     bullet: _bullet,
     asteroid: _asteroid,
     damper: _damper,
+    astronaut: _astronaut,
 }
 var canvas, context, world, debugDraw, gamepad, contactListener
 
@@ -40,14 +42,14 @@ let mothershipResources = 0
 
 let enemies = []
 
+let temp_ship_body_reference = null
+
 const devices = ['NONE', 'LIFTER', 'DAMPER', 'PLACE_DAMPER', 'TRACTOR_BEAM', 'FORCE_FIELD']
 const gravityPresets = [0, -0.5, -1, -2, -5, -10]
 let gravityIdx = 1
 
-const players = new Array(4).fill().map((_, index) => ({
-    index,
-    connected: false,
-    body: null,
+/*
+body: null,
     angle: 90,
     resources: 0,
     gun_cooldown: 0,
@@ -60,6 +62,23 @@ const players = new Array(4).fill().map((_, index) => ({
             y: 0
         }
     },
+*/
+
+const ship_state = {
+    player_pos: [
+        null,
+        null,
+        null,
+        null
+    ],
+    can_close: false
+}
+
+const players = new Array(4).fill().map((_, index) => ({
+    index,
+    connected: false,
+    body: null,
+    state: null,
     buttons: {
         button_1: false,
         button_2: false,
@@ -98,16 +117,15 @@ function init() {
     world.SetDebugDraw(debugDraw)
     mapLoader(world, json.map)
 
-    const playerSpawn = findName('spawn', world)
-    if (playerSpawn) {
-        for (let i = 0; i < players.length; i++) {
-            const [body] = mapLoader(world, json.player, {x: playerSpawn.GetPosition().x + (i * 5), y: playerSpawn.GetPosition().y})
-            body.name = 'player' + i
-            players[i].body = body
-        }
-    } else {
-        console.error('Missing player spawn')
-    }
+    const shipSpawn = findName('spawn', world)
+    const [body_ship] = mapLoader(world, json.ship_concorde, {x: shipSpawn.GetPosition().x, y: shipSpawn.GetPosition().y})
+    body_ship.name = 'ship0'
+    temp_ship_body_reference = body_ship
+
+    const [body_astronaut] = mapLoader(world, json.astronaut, {x: shipSpawn.GetPosition().x + 0.2, y: shipSpawn.GetPosition().y})
+    body_astronaut.name = 'astronaut0'
+    players[0].state = "astronaut"
+    players[0].body = body_astronaut
 
     findAllName('geode_spawn', world).forEach(node => {
         const [geode] = mapLoader(world, json.geodes, {x: node.GetPosition().x, y: node.GetPosition().y})
@@ -151,8 +169,6 @@ function gameTick() {
 
     updateDampers()
 
-    updateInteriors()
-
     updatePlayers()
 
     updateEnemies()
@@ -179,28 +195,33 @@ function gameTick() {
 }
 
 function drawShipInterior() {
-    const size = 20
-    const right_margin = 1660
-    context.fillStyle = "black"
-    context.fillRect(right_margin, 0, 260, 200)
-    context.save()
-    context.translate(right_margin, 0)
+    if (players[0].state === "ship_interior") {
+        if (ship_state.player_pos[0] !== null) {
+            const pos = ship_state.player_pos[0] // TODO not hardcorded
+            const size = 20
+            const right_margin = 1660
+            context.fillStyle = "black"
+            context.fillRect(right_margin, 0, 260, 200)
+            context.save()
+            context.translate(right_margin, 0)
 
-    ship_interior_spec.forEach((row,y) => {
-        row.split("").forEach((r, x) => {
-            if (r === "X") {
-                context.fillStyle = "green"
-                context.fillRect(x*size, y*size, size, size)
-            }
-            if (r === "H") {
-                context.fillStyle = "lightgray"
-                context.fillRect(x*size, y*size, size, size)
-            }
-        })
-    })
-    context.fillStyle = "red"
-    context.fillRect(players[0].interior.pos.x, players[0].interior.pos.y, size/3, size/3)
-    context.restore()
+            ship_interior_spec.forEach((row,y) => {
+                row.split("").forEach((r, x) => {
+                    if (r === "X") {
+                        context.fillStyle = "green"
+                        context.fillRect(x*size, y*size, size, size)
+                    }
+                    if (r === "H") {
+                        context.fillStyle = "lightgray"
+                        context.fillRect(x*size, y*size, size, size)
+                    }
+                })
+            })
+            context.fillStyle = "red"
+            context.fillRect(pos.x, pos.y, size/3, size/3)
+            context.restore()
+        }
+    }
 }
 
 function findName(name, world) {
@@ -347,162 +368,204 @@ function updateGeodes() {
     }
 }
 
-function updateInteriors() {
-    const { buttons, interior } = players[0]
-    console.log(buttons.axis_left)
-    if (buttons.axis_left === null) return
-    interior.pos.x += buttons.axis_left[0]
-    interior.pos.y += buttons.axis_left[1]
-}
-
 function updatePlayers() {
 
-    players.forEach(player => {
-        const { buttons, body, angle, gun_cooldown, enemy_spawn_cooldown } = player
+    players.forEach((player, idx) => {
+        if (idx !== 0) return
+        const { state, body } = player
         if (!body) return
-        player.gun_cooldown = Math.max(0, gun_cooldown - 1)
-        player.enemy_spawn_cooldown = Math.max(0, enemy_spawn_cooldown - 1)
-
-        if (buttons.button_3 && enemy_spawn_cooldown === 0) {
-            player.enemy_spawn_cooldown = 10
-            spawnEnemy()
+        if (state === "astronaut") {
+            updateAstronaut(player)
         }
-        if (buttons.shoulder_bottom_right && gun_cooldown === 0) {
-            player.gun_cooldown = 15
-            const vec = box2dAngleToVector(body.GetAngle())
-            setMagnitude(vec, 0.8)
-            const [bullet] = mapLoader(world, json.bullet, { x: body.GetPosition().x + vec.x, y: body.GetPosition().y + vec.y })
-            setMagnitude(vec, 0.6)
-            bullet.ApplyImpulse(vec, bullet.GetPosition())
+        if (state === "ship_interior") {
+            updateInterior(player)
         }
-        if (buttons.button_2) {
-            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
-                    geode_body.resources -= 1
-                    player.resources += 1
-
-                    if (geode_body.resources <= 0) {
-                        world.DestroyBody(geode_body)
-                    }
-                }
-            }
-        }
-
-        if (!buttons.button_1) player.spawn_stuff_reset = true
-        if (buttons.button_1) {
-            if (player.device === 'NONE') {
-                
-            } else if (player.device === 'LIFTER') {
-                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
-                        geode_body.ApplyImpulse({ x: 0, y: 1 }, geode_body.GetPosition())
-                    }
-                }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
-                        mothership.ApplyImpulse({ x: 0, y: 1 }, mothership.GetPosition())               
-                    }
-                }
-            } else if (player.device === 'DAMPER') {
-                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
-                        geode_body.SetAngularDamping(1)
-                        geode_body.SetLinearDamping(5)
-                        geode_body.ApplyImpulse(new b2Vec2(0,0.03), geode_body.GetPosition())
-                    }
-                }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
-                        mothership.SetAngularDamping(1)
-                        mothership.SetLinearDamping(5)
-                        mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
-                    }
-                }
-            } else if (player.device === 'PLACE_DAMPER' && player.spawn_stuff_reset) {
-                player.spawn_stuff_reset = false
-                const target = box2dAngleToVector(player.body.GetAngle())
-                setMagnitude(target, 4)
-                const damperPos = {
-                    x: body.GetPosition().x + target.x,
-                    y: body.GetPosition().y + target.y
-                }
-                const [damper] = mapLoader(world, json.damper, damperPos)
-                damper.name = "damper"
-                damper.hp = 1
-            } else if (player.device === 'TRACTOR_BEAM') {
-                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
-                        const diff_vec = diff(geode_body.GetPosition(), player.body.GetPosition())
-                        diff_vec.x *= -0.1
-                        diff_vec.y *= -0.1
-                        geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
-                    }
-                }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
-                        const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
-                        diff_vec.x *= -0.1
-                        diff_vec.y *= -0.1
-                        mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
-                    }
-                }
-            } else if (player.device === 'FORCE_FIELD') {
-                for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                    if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
-                        const diff_vec = diff(geode_body.GetPosition(), player.body.GetPosition())
-                        diff_vec.x *= 0.1
-                        diff_vec.y *= 0.1
-                        geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
-                    }
-                }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
-                        const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
-                        diff_vec.x *= 0.1
-                        diff_vec.y *= 0.1
-                        mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
-                    }
-                }
-            }
-            
-        }
-    
-        for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-            if (mothership.name === 'mothership' && distance(player.body, mothership) < 1.4 && player.resources > 0) {
-                mothershipResources += player.resources
-                player.resources = 0                    
-            }
-        }
-    
-        if (buttons.shoulder_top_left) {
-          // camera movement!
-          if (buttons.axis_left) {
-                camera.x += buttons.axis_left[0] * -30
-                camera.y += buttons.axis_left[1] * 30
-            }  
-        } else {
-            // normal player movement
-            if (buttons.shoulder_top_right) {
-                const vec = box2dAngleToVector(body.GetAngle())
-                setMagnitude(vec, 0.5)   
-                body.ApplyImpulse(vec, body.GetPosition())
-            } else {
-                body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
-            }
-            
-            if (buttons.axis_right) {
-                player.angle += buttons.axis_right[0] * -0.1
-            }
-            let diff = angle - body.GetAngle()
-
-            // Normalize difference into [-π, π]
-            diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-
-            const turnSpeed = 5
-            body.SetAngularVelocity(diff * turnSpeed)
+        if (state === "ship_station") {
+            shipStation(player)
         }
     })
-    
+}
+
+function updateAstronaut(player) {
+    const { buttons, body } = player
+    body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
+
+    if (buttons.button_1) {
+        body.remove = true
+        player.state = "ship_interior"
+        ship_state.player_pos[0] = { x: 20, y: 20 } // TODO not hardcorded
+    }
+}
+
+
+function updateInterior(player) {
+    const { buttons } = player
+    if (buttons.button_1) {
+        if (!ship_state.can_close) return
+        player.state = "ship_station"
+        // TODO what ship!?
+        players[0].body = temp_ship_body_reference
+    } else {
+        ship_state.can_close = true
+    }
+    if (buttons.axis_left === null) return
+
+    // TODO not hardcoded player
+    ship_state.player_pos[0].x += buttons.axis_left[0]
+    ship_state.player_pos[0].y += buttons.axis_left[1]
+}
+
+const ship_state_tmp = {
+    angle: 0,
+    gun_cooldown: 1000,
+    enemy_spawn_cooldown: 1000,
+    spawn_stuff_reset: false,
+}
+
+function shipStation(player) {
+    const { buttons, body } = player
+    const { angle, gun_cooldown, enemy_spawn_cooldown } = ship_state_tmp
+    player.gun_cooldown = Math.max(0, gun_cooldown - 1)
+    player.enemy_spawn_cooldown = Math.max(0, enemy_spawn_cooldown - 1)
+
+    if (buttons.button_3 && enemy_spawn_cooldown === 0) {
+        player.enemy_spawn_cooldown = 10
+        spawnEnemy()
+    }
+    if (buttons.shoulder_bottom_right && gun_cooldown === 0) {
+        player.gun_cooldown = 15
+        const vec = box2dAngleToVector(body.GetAngle())
+        setMagnitude(vec, 0.8)
+        const [bullet] = mapLoader(world, json.bullet, { x: body.GetPosition().x + vec.x, y: body.GetPosition().y + vec.y })
+        setMagnitude(vec, 0.6)
+        bullet.ApplyImpulse(vec, bullet.GetPosition())
+    }
+    if (buttons.button_2) {
+        for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+            if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
+                geode_body.resources -= 1
+                player.resources += 1
+
+                if (geode_body.resources <= 0) {
+                    world.DestroyBody(geode_body)
+                }
+            }
+        }
+    }
+
+    if (!buttons.button_1) player.spawn_stuff_reset = true
+    if (buttons.button_1) {
+        if (player.device === 'NONE') {
+            
+        } else if (player.device === 'LIFTER') {
+            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
+                    geode_body.ApplyImpulse({ x: 0, y: 1 }, geode_body.GetPosition())
+                }
+            }
+            for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
+                    mothership.ApplyImpulse({ x: 0, y: 1 }, mothership.GetPosition())               
+                }
+            }
+        } else if (player.device === 'DAMPER') {
+            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
+                    geode_body.SetAngularDamping(1)
+                    geode_body.SetLinearDamping(5)
+                    geode_body.ApplyImpulse(new b2Vec2(0,0.03), geode_body.GetPosition())
+                }
+            }
+            for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
+                    mothership.SetAngularDamping(1)
+                    mothership.SetLinearDamping(5)
+                    mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
+                }
+            }
+        } else if (player.device === 'PLACE_DAMPER' && player.spawn_stuff_reset) {
+            player.spawn_stuff_reset = false
+            const target = box2dAngleToVector(player.body.GetAngle())
+            setMagnitude(target, 4)
+            const damperPos = {
+                x: body.GetPosition().x + target.x,
+                y: body.GetPosition().y + target.y
+            }
+            const [damper] = mapLoader(world, json.damper, damperPos)
+            damper.name = "damper"
+            damper.hp = 1
+        } else if (player.device === 'TRACTOR_BEAM') {
+            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
+                    const diff_vec = diff(geode_body.GetPosition(), player.body.GetPosition())
+                    diff_vec.x *= -0.1
+                    diff_vec.y *= -0.1
+                    geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
+                }
+            }
+            for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
+                    const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
+                    diff_vec.x *= -0.1
+                    diff_vec.y *= -0.1
+                    mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
+                }
+            }
+        } else if (player.device === 'FORCE_FIELD') {
+            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
+                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
+                    const diff_vec = diff(geode_body.GetPosition(), player.body.GetPosition())
+                    diff_vec.x *= 0.1
+                    diff_vec.y *= 0.1
+                    geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
+                }
+            }
+            for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+                if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
+                    const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
+                    diff_vec.x *= 0.1
+                    diff_vec.y *= 0.1
+                    mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
+                }
+            }
+        }
+        
+    }
+
+    for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
+        if (mothership.name === 'mothership' && distance(player.body, mothership) < 1.4 && player.resources > 0) {
+            mothershipResources += player.resources
+            player.resources = 0                    
+        }
+    }
+
+    if (buttons.shoulder_top_left) {
+        // camera movement!
+        if (buttons.axis_left) {
+            camera.x += buttons.axis_left[0] * -30
+            camera.y += buttons.axis_left[1] * 30
+        }  
+    } else {
+        // normal player movement
+        if (buttons.shoulder_top_right) {
+            const vec = box2dAngleToVector(body.GetAngle())
+            setMagnitude(vec, 0.5)   
+            body.ApplyImpulse(vec, body.GetPosition())
+        } else {
+            body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
+        }
+        
+        if (buttons.axis_right) {
+            player.angle += buttons.axis_right[0] * -0.1
+        }
+        let diff = angle - body.GetAngle()
+
+        // Normalize difference into [-π, π]
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+
+        const turnSpeed = 5
+        body.SetAngularVelocity(diff * turnSpeed)
+    }
 }
 
 const colors = {
@@ -519,6 +582,7 @@ const circleSize = {
 }
 
 function drawPlayers() {
+    return
     players.forEach(({buttons, body, device}) => {
         const bodyPos = body.GetPosition()
         const dotRed = sum(bodyPos, aim(buttons.axis_left))
