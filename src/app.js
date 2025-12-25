@@ -8,6 +8,7 @@ const _geodes = require('../json/geodes.json')
 const _bullet = require('../json/bullet.json')
 const _asteroid = require('../json/asteroid.json')
 const _damper = require('../json/damper.json')
+const ship_interior_spec = require('../ship_interior/ship.json').ship
 
 const json = {
     map: _map,
@@ -53,6 +54,12 @@ const players = new Array(4).fill().map((_, index) => ({
     enemy_spawn_cooldown: 0,
     device: 'NONE',
     spawn_stuff_reset: true,
+    interior: {
+        pos: {
+            x: 0,
+            y: 0
+        }
+    },
     buttons: {
         button_1: false,
         button_2: false,
@@ -144,6 +151,8 @@ function gameTick() {
 
     updateDampers()
 
+    updateInteriors()
+
     updatePlayers()
 
     updateEnemies()
@@ -165,6 +174,33 @@ function gameTick() {
     drawMiniMap()
 
     drawResourcesUI()
+
+    drawShipInterior()
+}
+
+function drawShipInterior() {
+    const size = 20
+    const right_margin = 1660
+    context.fillStyle = "black"
+    context.fillRect(right_margin, 0, 260, 200)
+    context.save()
+    context.translate(right_margin, 0)
+
+    ship_interior_spec.forEach((row,y) => {
+        row.split("").forEach((r, x) => {
+            if (r === "X") {
+                context.fillStyle = "green"
+                context.fillRect(x*size, y*size, size, size)
+            }
+            if (r === "H") {
+                context.fillStyle = "lightgray"
+                context.fillRect(x*size, y*size, size, size)
+            }
+        })
+    })
+    context.fillStyle = "red"
+    context.fillRect(players[0].interior.pos.x, players[0].interior.pos.y, size/3, size/3)
+    context.restore()
 }
 
 function findName(name, world) {
@@ -309,6 +345,14 @@ function updateGeodes() {
             body.SetLinearDamping(0)
         }
     }
+}
+
+function updateInteriors() {
+    const { buttons, interior } = players[0]
+    console.log(buttons.axis_left)
+    if (buttons.axis_left === null) return
+    interior.pos.x += buttons.axis_left[0]
+    interior.pos.y += buttons.axis_left[1]
 }
 
 function updatePlayers() {
