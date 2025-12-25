@@ -48,30 +48,16 @@ const devices = ['NONE', 'LIFTER', 'DAMPER', 'PLACE_DAMPER', 'TRACTOR_BEAM', 'FO
 const gravityPresets = [0, -0.5, -1, -2, -5, -10]
 let gravityIdx = 1
 
-/*
-body: null,
-    angle: 90,
-    resources: 0,
-    gun_cooldown: 0,
-    enemy_spawn_cooldown: 0,
-    device: 'NONE',
-    spawn_stuff_reset: true,
-    interior: {
-        pos: {
-            x: 0,
-            y: 0
-        }
-    },
-*/
-
 const ship_state = {
-    player_pos: [
+    player_state: [
         null,
         null,
         null,
         null
     ],
-    can_close: false
+    pilot: null,
+    driller: null,
+    angle: null
 }
 
 const players = new Array(4).fill().map((_, index) => ({
@@ -79,6 +65,7 @@ const players = new Array(4).fill().map((_, index) => ({
     connected: false,
     body: null,
     state: null,
+    device: 'NONE',
     buttons: {
         button_1: false,
         button_2: false,
@@ -122,10 +109,15 @@ function init() {
     body_ship.name = 'ship0'
     temp_ship_body_reference = body_ship
 
-    const [body_astronaut] = mapLoader(world, json.astronaut, {x: shipSpawn.GetPosition().x + 0.2, y: shipSpawn.GetPosition().y})
-    body_astronaut.name = 'astronaut0'
+    const [body_astronaut_a] = mapLoader(world, json.astronaut, {x: shipSpawn.GetPosition().x + 0.2, y: shipSpawn.GetPosition().y})
+    body_astronaut_a.name = 'astronaut0'
     players[0].state = "astronaut"
-    players[0].body = body_astronaut
+    players[0].body = body_astronaut_a
+
+    const [body_astronaut_b] = mapLoader(world, json.astronaut, {x: shipSpawn.GetPosition().x + 0.8, y: shipSpawn.GetPosition().y})
+    body_astronaut_b.name = 'astronaut1'
+    players[1].state = "astronaut"
+    players[1].body = body_astronaut_b
 
     findAllName('geode_spawn', world).forEach(node => {
         const [geode] = mapLoader(world, json.geodes, {x: node.GetPosition().x, y: node.GetPosition().y})
@@ -145,13 +137,6 @@ function init() {
         damper.name = "damper"
         damper.hp = 1
     })
-
-    const mothershipSpawn = findName('mothership_spawn', world)
-    if (mothershipSpawn) {
-        mapLoader(world, json.mothership, {x: mothershipSpawn.GetPosition().x, y: mothershipSpawn.GetPosition().y})
-    } else {
-        console.error('Missing mothership spawn')
-    }
 
     setupContacts(contactListener)
     world.SetContactListener(contactListener)
@@ -195,33 +180,47 @@ function gameTick() {
 }
 
 function drawShipInterior() {
-    if (players[0].state === "ship_interior") {
-        if (ship_state.player_pos[0] !== null) {
-            const pos = ship_state.player_pos[0] // TODO not hardcorded
-            const size = 20
-            const right_margin = 1660
-            context.fillStyle = "black"
-            context.fillRect(right_margin, 0, 260, 200)
+    let shouldDraw = players.filter(player => player.state === "ship_interior").length > 0
+    if (!shouldDraw) return
+    const size = 20
+    const right_margin = 1660
+    context.fillStyle = "black"
+    context.fillRect(right_margin, 0, 260, 200)
+    context.save()
+    context.translate(right_margin, 0)
+
+    ship_interior_spec.forEach((row,y) => {
+        row.split("").forEach((r, x) => {
+            if (r === "P") {
+                context.fillStyle = "purple"
+                context.fillRect(x*size, y*size, size, size)
+            }
+            if (r === "X") {
+                context.fillStyle = "green"
+                context.fillRect(x*size, y*size, size, size)
+            }
+            if (r === "H") {
+                context.fillStyle = "lightgray"
+                context.fillRect(x*size, y*size, size, size)
+            }
+        })
+    })
+
+    context.restore()
+
+    players.forEach(player => {
+        if (player.state === "ship_interior") {
+            const pos = ship_state.player_state[player.index]
+            if (!pos) return
             context.save()
             context.translate(right_margin, 0)
 
-            ship_interior_spec.forEach((row,y) => {
-                row.split("").forEach((r, x) => {
-                    if (r === "X") {
-                        context.fillStyle = "green"
-                        context.fillRect(x*size, y*size, size, size)
-                    }
-                    if (r === "H") {
-                        context.fillStyle = "lightgray"
-                        context.fillRect(x*size, y*size, size, size)
-                    }
-                })
-            })
-            context.fillStyle = "red"
+            const c = ["red", "purple", "green", "blue"]
+            context.fillStyle = c[player.index]
             context.fillRect(pos.x, pos.y, size/3, size/3)
-            context.restore()
+            context.restore()    
         }
-    }
+    })
 }
 
 function findName(name, world) {
@@ -370,8 +369,7 @@ function updateGeodes() {
 
 function updatePlayers() {
 
-    players.forEach((player, idx) => {
-        if (idx !== 0) return
+    players.forEach(player => {
         const { state, body } = player
         if (!body) return
         if (state === "astronaut") {
@@ -380,39 +378,37 @@ function updatePlayers() {
         if (state === "ship_interior") {
             updateInterior(player)
         }
-        if (state === "ship_station") {
-            shipStation(player)
+        if (state === "ship_pilot") {
+            updatePilot(player)
         }
     })
 }
 
 function updateAstronaut(player) {
-    const { buttons, body } = player
+    const { buttons, body, index } = player
     body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
 
     if (buttons.button_1) {
         body.remove = true
+        player.body = temp_ship_body_reference
         player.state = "ship_interior"
-        ship_state.player_pos[0] = { x: 20, y: 20 } // TODO not hardcorded
+        ship_state.player_state[index] = { x: 20, y: 20 + (index * 40), can_close: false }
     }
 }
 
 
 function updateInterior(player) {
-    const { buttons } = player
+    const { buttons, index } = player
     if (buttons.button_1) {
-        if (!ship_state.can_close) return
-        player.state = "ship_station"
-        // TODO what ship!?
-        players[0].body = temp_ship_body_reference
+        if (!ship_state.player_state[index].can_close) return
+        player.state = "ship_pilot"
     } else {
-        ship_state.can_close = true
+        ship_state.player_state[index].can_close = true
     }
     if (buttons.axis_left === null) return
 
-    // TODO not hardcoded player
-    ship_state.player_pos[0].x += buttons.axis_left[0]
-    ship_state.player_pos[0].y += buttons.axis_left[1]
+    ship_state.player_state[index].x += buttons.axis_left[0]
+    ship_state.player_state[index].y += buttons.axis_left[1]
 }
 
 const ship_state_tmp = {
@@ -422,9 +418,10 @@ const ship_state_tmp = {
     spawn_stuff_reset: false,
 }
 
-function shipStation(player) {
+function updatePilot(player) {
     const { buttons, body } = player
-    const { angle, gun_cooldown, enemy_spawn_cooldown } = ship_state_tmp
+    const { angle } = ship_state
+    const { gun_cooldown, enemy_spawn_cooldown } = ship_state_tmp
     player.gun_cooldown = Math.max(0, gun_cooldown - 1)
     player.enemy_spawn_cooldown = Math.max(0, enemy_spawn_cooldown - 1)
 
@@ -556,7 +553,7 @@ function shipStation(player) {
         }
         
         if (buttons.axis_right) {
-            player.angle += buttons.axis_right[0] * -0.1
+            ship_state.angle += buttons.axis_right[0] * -0.1
         }
         let diff = angle - body.GetAngle()
 
@@ -891,6 +888,8 @@ function removeBodies() {
     for (var bb = world.m_bodyList; bb; bb = bb.m_next){
         if (bb.remove || (bb.name === "remover")) {
             world.DestroyBody(bb)
+            bb._destroyed = true
+            delete bb
         }
         if (bb.replace) {
             makeDynamic(world, bb)        
