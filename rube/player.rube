@@ -74,7 +74,7 @@
             "density" : 1,
             "friction" : 0.2,
             "id" : 2,
-            "name" : "fixture1",
+            "name" : "ship",
             "shapes" : 
             [
               
@@ -99,7 +99,7 @@
             "density" : 1,
             "friction" : 0.2,
             "id" : 3,
-            "name" : "fixture2",
+            "name" : "ship",
             "shapes" : 
             [
               
@@ -130,7 +130,7 @@
             "density" : 1,
             "friction" : 0.2,
             "id" : 4,
-            "name" : "fixture0",
+            "name" : "ship",
             "shapes" : 
             [
               
@@ -161,7 +161,7 @@
             "density" : 1,
             "friction" : 0.2,
             "id" : 5,
-            "name" : "fixture0",
+            "name" : "ship",
             "shapes" : 
             [
               
@@ -193,10 +193,10 @@
         "massData-I" : 0.04415804147720337,
         "massData-center" : 
         {
-          "x" : -0.006179785821586847,
-          "y" : -1.504343435954070e-05
+          "x" : -0.006179781630635262,
+          "y" : -1.504497049609199e-05
         },
-        "massData-mass" : 0.5074774622917175,
+        "massData-mass" : 0.5074774026870728,
         "name" : "player",
         "position" : 0,
         "type" : "dynamic"

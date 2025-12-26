@@ -1,22 +1,25 @@
 const Gamepad = require('./gamepad')
 const Box2D = require('./Box2D-module')
 const mapLoader = require('./mapLoader')
-const _map = require('../json/map.json')
+const _map_1 = require('../json/map_1.json')
+const _map_2 = require('../json/map_2.json')
 const _player = require('../json/player.json')
-const _mothership = require('../json/mothership.json')
 const _geodes = require('../json/geodes.json')
 const _bullet = require('../json/bullet.json')
 const _asteroid = require('../json/asteroid.json')
-const _damper = require('../json/damper.json')
+
+let startTime = new Date()
+let endTime = null
+
+const gravityPresets = [-0.5]
+let gravityIdx = 0
 
 const json = {
-    map: _map,
+    map: _map_1, // HERE
     player: _player,
-    mothership: _mothership,
     geodes: _geodes,
     bullet: _bullet,
     asteroid: _asteroid,
-    damper: _damper,
 }
 var canvas, context, world, debugDraw, gamepad, contactListener
 
@@ -35,24 +38,15 @@ let camera = {
     y: 0
 }
 
-let mothershipResources = 0
-
-let enemies = []
-
-const devices = ['NONE', 'LIFTER', 'DAMPER', 'PLACE_DAMPER', 'TRACTOR_BEAM', 'FORCE_FIELD']
-const gravityPresets = [0, -0.5, -1, -2, -5, -10]
-let gravityIdx = 1
+const devices = ['BULLET', 'DAMPER', 'TRACTOR_BEAM', 'FORCE_FIELD']
 
 const players = new Array(4).fill().map((_, index) => ({
     index,
     connected: false,
     body: null,
     angle: 90,
-    resources: 0,
     gun_cooldown: 0,
-    enemy_spawn_cooldown: 0,
-    device: 'NONE',
-    spawn_stuff_reset: true,
+    device: null,
     buttons: {
         button_1: false,
         button_2: false,
@@ -66,9 +60,12 @@ const players = new Array(4).fill().map((_, index) => ({
     }
 }))
 
-window.addEventListener('load', init)
+players[0].device = 'BULLET'
+players[1].device = 'DAMPER'
+players[2].device = 'TRACTOR_BEAM'
+players[3].device = 'FORCE_FIELD'
 
-const mousePointers = new Array(4).fill().map((_, idx) => ({ x: 100 + (idx*40), y: 30 }))
+window.addEventListener('load', init)
 
 function init() {
 
@@ -86,7 +83,7 @@ function init() {
 
     contactListener = new Box2D.Dynamics.b2ContactListener()
 
-    world = new Box2D.Dynamics.b2World(new b2Vec2(0, gravityPresets[1]), true)
+    world = new Box2D.Dynamics.b2World(new b2Vec2(0, gravityPresets[0]), true)
 
     world.SetDebugDraw(debugDraw)
     mapLoader(world, json.map)
@@ -115,19 +112,6 @@ function init() {
         asteroid.hp = 6
     })
 
-    findAllName('damper_spawn', world).forEach(node => {
-        const [damper] = mapLoader(world, json.damper, {x: node.GetPosition().x, y: node.GetPosition().y})
-        damper.name = "damper"
-        damper.hp = 1
-    })
-
-    const mothershipSpawn = findName('mothership_spawn', world)
-    if (mothershipSpawn) {
-        mapLoader(world, json.mothership, {x: mothershipSpawn.GetPosition().x, y: mothershipSpawn.GetPosition().y})
-    } else {
-        console.error('Missing mothership spawn')
-    }
-
     setupContacts(contactListener)
     world.SetContactListener(contactListener)
 
@@ -136,17 +120,14 @@ function init() {
 
 
 function gameTick() {
+    if (endTime !== null) return
     world.Step(delta, 4, 4)
 
-    updateMothership()
-    
+    checkGameOver()
+
     updateGeodes()
 
-    updateDampers()
-
     updatePlayers()
-
-    updateEnemies()
     
     removeBodies()
 
@@ -158,13 +139,19 @@ function gameTick() {
 
     drawLava()
 
-    drawDampers()
-
-    drawEnemies()
-
-    drawMiniMap()
-
     drawResourcesUI()
+}
+
+function checkGameOver() {
+    let found = false
+    for (let geode = world.GetBodyList(); geode; geode = geode.GetNext()) {
+        if (geode.name === 'geode') {
+            found = true
+        }
+    }
+    if (!found && !endTime) {
+        endTime = new Date()
+    }
 }
 
 function findName(name, world) {
@@ -198,10 +185,6 @@ function rotate(angle, vec) {
     }
 }
 
-function getAngle(vec) {
-    return Math.atan(vec.y/vec.x)
-}
-
 function sum(v1, v2) {
     return {
         x: v1.x + v2.x,
@@ -226,82 +209,6 @@ function aim(arr, magnitude = 1) {
     }
 }
 
-function spawnEnemy() {
-    const DISTANCE = 30
-    const mothership = findName('mothership', world)
-    const pos = mothership.GetPosition()
-    const radians = Math.random()*(Math.PI*2)
-    const originalDirection = new b2Vec2(0, -DISTANCE)
-    const spawn = rotate(radians, originalDirection)
-
-    enemies.push({
-        state: 'APPROACH',
-        x: pos.x + spawn.x,
-        y: pos.y + spawn.y,
-        remove: false
-    })
-}
-
-function updateDampers() {
-    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
-        if (body.name === 'damper') {
-            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                if (geode_body.name === 'geode' && distance(body, geode_body) < 3.5) {
-                    geode_body.SetAngularDamping(1)
-                    geode_body.SetLinearDamping(5)
-                    geode_body.ApplyImpulse(new b2Vec2(0,0.03), geode_body.GetPosition())
-                }
-            }
-            for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                if (mothership.name === 'mothership' && distance(body, mothership) < 3.5) {
-                    mothership.SetAngularDamping(1)
-                    mothership.SetLinearDamping(5)
-                    mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
-                }
-            }
-        }
-    }
-    
-}
-
-function updateEnemies() {
-    const mothership = findName('mothership', world)
-    const bullets = findAllName('bullet', world)
-    bullets.forEach(b => {
-        enemies.forEach(e => {
-            const wrapped = { GetPosition: () => ({ x: e.x, y: e.y })}
-            if (distance(b, wrapped) < 1) {
-                e.remove = true
-            }    
-        })    
-        
-    })
-    enemies.forEach((e, idx) => {
-        const wrapped = { GetPosition: () => ({ x: e.x, y: e.y })}
-        if (distance(mothership, wrapped) < 3) {
-            e.state = 'ATTACK'
-        } else {
-            e.state = 'APPROACH'
-            
-            const _sum = diff(mothership.GetPosition(), wrapped.GetPosition())
-            
-            const _aim = aim([_sum.x, -_sum.y], 0.002)
-            e.x += _aim.x
-            e.y += _aim.y            
-        }        
-    })
-    enemies = enemies.filter(e => !e.remove)
-}
-
-function updateMothership() {
-    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
-        if (body.name === 'mothership') {
-            body.SetAngularDamping(0)
-            body.SetLinearDamping(0)
-        }
-    }
-}
-
 function updateGeodes() {
     for (let body = world.GetBodyList(); body; body = body.GetNext()) {
         if (body.name === 'geode') {
@@ -319,32 +226,6 @@ function updatePlayers() {
         player.gun_cooldown = Math.max(0, gun_cooldown - 1)
         player.enemy_spawn_cooldown = Math.max(0, enemy_spawn_cooldown - 1)
 
-        if (buttons.button_3 && enemy_spawn_cooldown === 0) {
-            player.enemy_spawn_cooldown = 10
-            spawnEnemy()
-        }
-        if (buttons.shoulder_bottom_right && gun_cooldown === 0) {
-            player.gun_cooldown = 15
-            const vec = box2dAngleToVector(body.GetAngle())
-            setMagnitude(vec, 0.8)
-            const [bullet] = mapLoader(world, json.bullet, { x: body.GetPosition().x + vec.x, y: body.GetPosition().y + vec.y })
-            setMagnitude(vec, 0.6)
-            bullet.ApplyImpulse(vec, bullet.GetPosition())
-        }
-        if (buttons.button_2) {
-            for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
-                if (geode_body.name === 'geode' && distance(player.body, geode_body) < 1.4 && player.resources < 20 && geode_body.resources >= 0) {
-                    geode_body.resources -= 1
-                    player.resources += 1
-
-                    if (geode_body.resources <= 0) {
-                        world.DestroyBody(geode_body)
-                    }
-                }
-            }
-        }
-
-        if (!buttons.button_1) player.spawn_stuff_reset = true
         if (buttons.button_1) {
             if (player.device === 'NONE') {
                 
@@ -374,17 +255,6 @@ function updatePlayers() {
                         mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
                     }
                 }
-            } else if (player.device === 'PLACE_DAMPER' && player.spawn_stuff_reset) {
-                player.spawn_stuff_reset = false
-                const target = box2dAngleToVector(player.body.GetAngle())
-                setMagnitude(target, 4)
-                const damperPos = {
-                    x: body.GetPosition().x + target.x,
-                    y: body.GetPosition().y + target.y
-                }
-                const [damper] = mapLoader(world, json.damper, damperPos)
-                damper.name = "damper"
-                damper.hp = 1
             } else if (player.device === 'TRACTOR_BEAM') {
                 for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
                     if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
@@ -419,44 +289,37 @@ function updatePlayers() {
                         mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
                     }
                 }
-            }
-            
-        }
-    
-        for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-            if (mothership.name === 'mothership' && distance(player.body, mothership) < 1.4 && player.resources > 0) {
-                mothershipResources += player.resources
-                player.resources = 0                    
-            }
-        }
-    
-        if (buttons.shoulder_top_left) {
-          // camera movement!
-          if (buttons.axis_left) {
-                camera.x += buttons.axis_left[0] * -30
-                camera.y += buttons.axis_left[1] * 30
-            }  
-        } else {
-            // normal player movement
-            if (buttons.shoulder_top_right) {
+            } else if (player.device === 'BULLET' && gun_cooldown === 0) {
+                player.gun_cooldown = 15
                 const vec = box2dAngleToVector(body.GetAngle())
-                setMagnitude(vec, 0.5)   
-                body.ApplyImpulse(vec, body.GetPosition())
-            } else {
-                body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
+                setMagnitude(vec, 0.8)
+                const [bullet] = mapLoader(world, json.bullet, { x: body.GetPosition().x + vec.x, y: body.GetPosition().y + vec.y })
+                setMagnitude(vec, 0.6)
+                bullet.ApplyImpulse(vec, bullet.GetPosition())
             }
             
-            if (buttons.axis_right) {
-                player.angle += buttons.axis_right[0] * -0.1
-            }
-            let diff = angle - body.GetAngle()
-
-            // Normalize difference into [-π, π]
-            diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-
-            const turnSpeed = 5
-            body.SetAngularVelocity(diff * turnSpeed)
         }
+    
+        // normal player movement
+        if (buttons.shoulder_top_right) {
+            const vec = box2dAngleToVector(body.GetAngle())
+            setMagnitude(vec, 0.5)   
+            body.ApplyImpulse(vec, body.GetPosition())
+        } else {
+            body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
+        }
+        
+        if (buttons.axis_right) {
+            player.angle += buttons.axis_right[0] * -0.1
+        }
+        let diff = angle - body.GetAngle()
+
+        // Normalize difference into [-π, π]
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+
+        const turnSpeed = 5
+        body.SetAngularVelocity(diff * turnSpeed)
+        
     })
     
 }
@@ -502,30 +365,6 @@ function drawPlayers() {
     
 }
 
-function drawDampers() {
-    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
-        if (body.name === 'damper') {
-            const circlePos = box2dToScreenPosition(body.GetPosition())
-            context.globalAlpha = 0.1
-            context.strokeStyle = "black"
-            context.fillStyle = "blue"
-            context.beginPath()
-            context.arc(circlePos.x, circlePos.y, 140, 0, 2 * Math.PI)
-            context.stroke()
-            context.fill()
-            context.globalAlpha = 1        
-        }
-    }
-}
-
-function drawEnemies() {
-    enemies.forEach(e => {
-        context.fillStyle = e.state === 'APPROACH' ? 'gray' : 'red'
-        const pos = box2dToScreenPosition(e)
-        context.fillRect(pos.x, pos.y, 30, 30)    
-    })
-}
-
 function drawWorld() {
     context.fillStyle = "lightgray"
     context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -544,11 +383,17 @@ function drawResourcesUI() {
     
     context.font = "26px serif"
     context.fillStyle = 'white'
-    context.fillText("Mothership geodes: " + mothershipResources, 270, 930)
+    //context.fillText("Mothership geodes: " + mothershipResources, 270, 930)
     players.forEach((p, idx) => {
-        context.fillText(`Player ${idx+1} geodes: ${players[idx].resources}    device: ${players[idx].device}`, 270, 960 + (idx*30))
+        context.fillText(`Player ${idx+1} device: ${players[idx].device}`, 270, 960 + (idx*30))
     })
     context.fillText("Gravity:" + gravityPresets[gravityIdx], 1200, 930)
+    if (endTime) {
+        context.fillText("Time:" + ((endTime.getTime() - startTime.getTime()) / 1000).toFixed(2), 1200, 960)
+    } else {
+        context.fillText("Time:" + ((new Date().getTime() - startTime.getTime()) / 1000).toFixed(2), 1200, 960)
+    }
+    
 }
 
 function drawGeodes() {
@@ -626,113 +471,6 @@ function drawLava() {
     context.restore()
 }
 
-function drawMiniMap() {
-    const x = 810
-    const y = 890
-    const width = 300
-    const height = 180
-    context.save()
-    context.beginPath()
-    context.moveTo(x, y)
-    context.lineTo(x + width, y)
-    context.lineTo(x + width, y + height)
-    context.lineTo(x, y + height)
-    context.lineTo(x, y)
-    context.closePath()
-    context.clip()
-
-    const scale = 1.8
-    const OFFSET = { x: 100, y: 100 }
-    
-    context.fillStyle = 'black'
-    context.fillRect(x, y, width, height)
-
-    context.fillStyle = 'green'
-    context.globalAlpha = 0.6
-    context.save()
-    context.translate(x, y)
-    
-    for (let body = world.GetBodyList(); body; body = body.GetNext()) {        
-        if (['player0', 'player1', 'player2', 'player3', 'geode'].includes(body.name)) continue
-
-        const xf = body.GetTransform()
-
-        for (let fixture = body.GetFixtureList(); fixture; fixture = fixture.GetNext()) {            
-            const shape = fixture.GetShape()
-
-            // Only handle polygon fixtures
-            if (shape.GetType() === Box2D.Collision.Shapes.b2Shape.e_polygonShape) {
-                const vertices = shape.GetVertices()
-                const count = shape.GetVertexCount()
-
-                context.fillStyle = 'green'
-                context.globalAlpha = 0.6
-
-                context.beginPath()
-                for (let i = 0; i < count; i++) {                    
-                    const v = Box2D.Common.Math.b2Math.MulX(xf, vertices[i])
-
-                    const x = (v.x * scale) + OFFSET.x
-                    const y = -1 * (v.y * scale) + OFFSET.y
-                    
-                    if (i === 0) context.moveTo(x, y)
-                    else context.lineTo(x, y)
-                }
-                context.closePath()
-                context.fill()
-            }
-        }
-    }
-    for (let body = world.GetBodyList(); body; body = body.GetNext()) {
-        if (['player0', 'player1', 'player2', 'player3'].includes(body.name)) {
-            context.fillStyle = 'green'
-            context.globalAlpha = 1
-            context.beginPath()
-            const x = (body.GetPosition().x * scale) + OFFSET.x
-            const y = -1 * (body.GetPosition().y * scale) + OFFSET.y
-            context.arc(x, y, 2.5, 0, Math.PI * 2)
-            context.closePath()
-            context.fill()
-        }
-        if (body.name === 'geode') {
-            context.fillStyle = 'purple'
-            context.globalAlpha = 1
-            context.beginPath()
-            const x = (body.GetPosition().x * scale) + OFFSET.x
-            const y = -1 * (body.GetPosition().y * scale) + OFFSET.y
-            context.arc(x, y, 2.5, 0, Math.PI * 2)
-            context.closePath()
-            context.fill()
-        }
-    }
-
-    enemies.forEach(enemy => {
-        context.fillStyle = 'red'
-        context.globalAlpha = 1
-        context.beginPath()
-        const x = (enemy.x * scale) + OFFSET.x
-        const y = -1 * (enemy.y * scale) + OFFSET.y
-        context.arc(x, y, 1.5, 0, Math.PI * 2)
-        context.closePath()
-        context.fill()
-    })
-    
-    context.globalAlpha = 0.6
-    context.strokeStyle = 'red'
-    context.strokeWidth = 1
-    context.strokeRect(
-        (-camera.x/PHYSICS_SCALE) + OFFSET.x,
-        (camera.y/PHYSICS_SCALE) + OFFSET.y,
-        (SCREEN_WIDTH*(scale/PHYSICS_SCALE)),
-        (SCREEN_HEIGHT*(scale/PHYSICS_SCALE))
-    )
-    context.globalAlpha = 1
-    context.strokeWidth = 1
-
-    context.restore()
-    context.restore()
-}
-
 function distance(bodyA, bodyB) {
     let posA = bodyA.GetPosition()
     let posB = bodyB.GetPosition()
@@ -757,95 +495,12 @@ function setMagnitude(v, newLength) {
   return v
 }
 
-function renderMousePointers() {
-    mousePointers.forEach(({x, y, color}) => {
-        context.fillStyle = 'green'
-        context.fillRect(x, y, 20, 20)
-    })
-}
-
-function turnToward(body, target) {
-    const targetAngle = Math.atan2(target[0], target[1])
-    const currentAngle = body.GetAngle()
-
-    let delta = targetAngle - currentAngle
-
-    while (delta >  Math.PI) delta -= 2 * Math.PI
-    while (delta < -Math.PI) delta += 2 * Math.PI
-
-    const turnStrength = 4
-    const angularImpulse = delta * turnStrength * body.GetInertia()
-
-    body.ApplyTorque(angularImpulse)
-}
-
 function removeBodies() {
     for (var bb = world.m_bodyList; bb; bb = bb.m_next){
         if (bb.remove || (bb.name === "remover")) {
             world.DestroyBody(bb)
         }
-        if (bb.replace) {
-            makeDynamic(world, bb)        
-        }
     }    
-}
-
-function compare(name1, name2, contact) {
-    return (contact.m_fixtureA.GetBody().name === name1 && contact.m_fixtureB.GetBody().name === name2) ||
-        (contact.m_fixtureB.GetBody().name === name1 && contact.m_fixtureA.GetBody().name === name2)
-}
-
-function name(fix) {
-    return fix.GetBody().name
-}
-
-function makeDynamic(world, body) {
-  const oldPos = body.GetPosition()
-  const oldAngle = body.GetAngle()
-
-  const fixtureData = [];
-  for (let f = body.GetFixtureList(); f; f = f.GetNext()) {
-    const shape = f.GetShape()
-
-    fixtureData.push({
-      shape: shape,
-      density: f.GetDensity(),
-      friction: f.GetFriction(),
-      restitution: f.GetRestitution(),
-      isSensor: f.IsSensor()
-    })
-  }
-
-  
-  world.DestroyBody(body)
-
-  const bodyDef = new Box2D.Dynamics.b2BodyDef()
-  bodyDef.active = true
-  bodyDef.angle = 0
-  bodyDef.angularVelocity = 0
-  bodyDef.linearVelocity = 0
-  bodyDef.name = 'test'
-  bodyDef.type = 2 // dynamic
-  bodyDef.position = {x: 0, y: 0}
-  bodyDef.position.x = oldPos.x
-  bodyDef.position.y = oldPos.y
-  
-  const newBody = world.CreateBody(bodyDef)
-
-  fixtureData.forEach(fx => {
-    const fixDef = new Box2D.Dynamics.b2FixtureDef()
-    fixDef.friction = fx.friction
-    fixDef.density = fx.density
-    fixDef.restitution = 0
-    fixDef.shape = fx.shape
-    newBody.CreateFixture(fixDef)
-  })
-
-  return newBody
-}
-
-const hasSensor = (contact) => {
-    return contact.m_fixtureA.m_isSensor || contact.m_fixtureB.m_isSensor
 }
 const hasFixtureName = (contact, name) => {
     return contact.m_fixtureA.name === name || contact.m_fixtureB.name === name
@@ -856,19 +511,28 @@ const hasBodyName = (contact, name) => {
 const getBodyName = (contact, name) => {
     return contact.m_fixtureA.m_body.name === name ? contact.m_fixtureA.m_body : contact.m_fixtureB.m_body
 }
+const getFixtureName = (contact, name) => {
+    return contact.m_fixtureA.name === name ? contact.m_fixtureA : contact.m_fixtureB
+}
 
 function setupContacts(contactListener) {
 
     contactListener.BeginContact = contact => {
+        if (hasBodyName(contact, 'lava') && hasFixtureName(contact, 'ship')) {
+            const ship = getFixtureName(contact, 'ship')
+            ship.m_body.remove = true
+            return
+        }        
+        
         if (hasBodyName(contact, 'lava') && hasBodyName(contact, 'geode')) {
             const geode = getBodyName(contact, 'geode')
             geode.remove = true
             return
         }        
-        if (hasFixtureName(contact, 'mothership_collector') && hasBodyName(contact, 'geode')) {
+        if (hasBodyName(contact, 'geode_collector') && hasBodyName(contact, 'geode')) {
             const geode = getBodyName(contact, 'geode')
             if (!geode.remove) {
-                mothershipResources += 30
+                // TODO 
             }
             geode.remove = true
             return
@@ -885,36 +549,7 @@ function setupContacts(contactListener) {
                 }
             }
         }        
-        if (hasBodyName(contact, 'damper') && hasBodyName(contact, 'bullet')) {
-            const damper = getBodyName(contact, 'damper')
-            const bullet = getBodyName(contact, 'bullet')
-            damper.remove = true
-            bullet.remove = true
-        }        
     }
-}
-
-const cycleDeviceUp = (name) => {
-    const index = devices.findIndex((x) => x === name)
-    if (index === -1)
-        throw new Error('Cannot find device', name)
-
-    return devices[(index + 1) % devices.length]
-}
-
-const cycleDeviceDown = (name) => {
-    let index = devices.findIndex((x) => x === name)
-    if (index === -1)
-        throw new Error('Cannot find device', name)
-
-    index -= 1
-    return devices[index === -1 ? devices.length-1 : index]
-}
-
-const cycleGravity = () => {
-    gravityIdx = (gravityIdx + 1) % gravityPresets.length
-    world.SetGravity(new b2Vec2(0, gravityPresets[gravityIdx]))
-    world.ClearForces()
 }
 
 function initGamepad() {
@@ -923,9 +558,6 @@ function initGamepad() {
 
     gamepad.on('connect', e => console.log(`controller ${e.index} connected`))
     
-    gamepad.on('hold',    'shoulder_top_right ', e => p[e.player].buttons.shoulder_top_right = true)
-    gamepad.on('release', 'shoulder_top_right ', e => p[e.player].buttons.shoulder_top_right = false)
-
     gamepad.on('hold',    'shoulder_bottom_right ', e => p[e.player].buttons.shoulder_bottom_right = true)
     gamepad.on('release', 'shoulder_bottom_right ', e => p[e.player].buttons.shoulder_bottom_right = false)
 
@@ -950,11 +582,6 @@ function initGamepad() {
     gamepad.on('hold',    'stick_axis_right', e => p[e.player].buttons.axis_right = e.value)
     gamepad.on('release', 'stick_axis_right', e => p[e.player].buttons.axis_right = null)
     
-    gamepad.on('press',   'd_pad_up', e => p[e.player].device = cycleDeviceUp(p[e.player].device))
-    gamepad.on('press',   'd_pad_down', e => p[e.player].device = cycleDeviceDown(p[e.player].device))
-    gamepad.on('press',   'd_pad_left', e => p[e.player].device = 'TRACTOR_BEAM')
-    gamepad.on('press',   'd_pad_right', e => p[e.player].device = 'FORCE_FIELD')
-    gamepad.on('press',   'select', e => cycleGravity())
     
 }
 
