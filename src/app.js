@@ -3,6 +3,8 @@ const Box2D = require('./Box2D-module')
 const mapLoader = require('./mapLoader')
 const _map_1 = require('../json/map_1.json')
 const _map_2 = require('../json/map_2.json')
+const _map_3 = require('../json/map_3.json')
+const _map_4 = require('../json/map_4.json')
 const _player = require('../json/player.json')
 const _geodes = require('../json/geodes.json')
 const _bullet = require('../json/bullet.json')
@@ -91,7 +93,7 @@ function init() {
     const playerSpawn = findName('spawn', world)
     if (playerSpawn) {
         for (let i = 0; i < players.length; i++) {
-            const [body] = mapLoader(world, json.player, {x: playerSpawn.GetPosition().x + (i * 5), y: playerSpawn.GetPosition().y})
+            const [body] = mapLoader(world, json.player, {x: playerSpawn.GetPosition().x + (i * 1), y: playerSpawn.GetPosition().y})
             body.name = 'player' + i
             players[i].body = body
         }
