@@ -10,6 +10,13 @@ const _bullet = require('../json/bullet.json')
 const _asteroid = require('../json/asteroid.json')
 const _damper = require('../json/damper.json')
 const ship_interior_spec = require('../ship_interior/ship.json').ship
+const hangar_interior_spec = require('../ship_interior/hangar.json').ship
+
+const INTERIOR_SIZE = 20
+
+const cockpit = { x: 4 * INTERIOR_SIZE, y: 5 * INTERIOR_SIZE }
+const terminal = { x: 8 * INTERIOR_SIZE, y: 4 * INTERIOR_SIZE }
+const ship_exit = { x: 2 * INTERIOR_SIZE, y: 1 * INTERIOR_SIZE }
 
 const json = {
     map: _map,
@@ -47,7 +54,7 @@ let temp_ship_body_reference = null
 const devices = ['NONE', 'LIFTER', 'DAMPER', 'PLACE_DAMPER', 'TRACTOR_BEAM', 'FORCE_FIELD']
 const gravityPresets = [0, -0.5, -1, -2, -5, -10]
 let gravityIdx = 1
-
+/*
 const ship_state = {
     player_state: [
         null,
@@ -58,7 +65,8 @@ const ship_state = {
     pilot: null,
     driller: null,
     angle: null
-}
+}*/
+let ship_states = []
 
 const players = new Array(4).fill().map((_, index) => ({
     index,
@@ -68,6 +76,7 @@ const players = new Array(4).fill().map((_, index) => ({
     device: 'NONE',
     buttons: {
         button_1: false,
+        button_1_token: false,
         button_2: false,
         button_3: false,
         button_4: false,
@@ -104,11 +113,27 @@ function init() {
     world.SetDebugDraw(debugDraw)
     mapLoader(world, json.map)
 
-    const shipSpawn = findName('spawn', world)
+    /*
     const [body_ship] = mapLoader(world, json.ship_concorde, {x: shipSpawn.GetPosition().x, y: shipSpawn.GetPosition().y})
     body_ship.name = 'ship0'
     temp_ship_body_reference = body_ship
+    */
 
+    findAllName('hangar', world).forEach(node => {
+        ship_states.push({
+            id: 'hangar',
+            player_state: [
+                null,
+                null,
+                null,
+                null
+            ],
+            interior_spec: hangar_interior_spec
+        })
+    })
+
+    const shipSpawn = findName('spawn', world)
+    
     const [body_astronaut_a] = mapLoader(world, json.astronaut, {x: shipSpawn.GetPosition().x + 0.2, y: shipSpawn.GetPosition().y})
     body_astronaut_a.name = 'astronaut0'
     players[0].state = "astronaut"
@@ -180,31 +205,36 @@ function gameTick() {
 }
 
 function drawShipInterior() {
-    let shouldDraw = players.filter(player => player.state === "ship_interior").length > 0
-    if (!shouldDraw) return
-    const size = 20
     const right_margin = 1660
     context.fillStyle = "black"
     context.fillRect(right_margin, 0, 260, 200)
     context.save()
     context.translate(right_margin, 0)
 
-    ship_interior_spec.forEach((row,y) => {
-        row.split("").forEach((r, x) => {
-            if (r === "P") {
-                context.fillStyle = "purple"
-                context.fillRect(x*size, y*size, size, size)
-            }
-            if (r === "X") {
-                context.fillStyle = "green"
-                context.fillRect(x*size, y*size, size, size)
-            }
-            if (r === "H") {
-                context.fillStyle = "lightgray"
-                context.fillRect(x*size, y*size, size, size)
-            }
+    ship_states.forEach((ship, idx) => {
+        //let shouldDraw = players.filter(player => player.state === "ship_interior").length > 0
+        //if (!shouldDraw) return
+        ship.interior_spec.forEach((row,y) => {
+            row.split("").forEach((r, x) => {
+                if (r === "X") {
+                    context.fillStyle = "green"
+                    context.fillRect(x*INTERIOR_SIZE, y*INTERIOR_SIZE, INTERIOR_SIZE, INTERIOR_SIZE)
+                }
+                if (r === "H") {
+                    context.fillStyle = "lightgray"
+                    context.fillRect(x*INTERIOR_SIZE, y*INTERIOR_SIZE, INTERIOR_SIZE, INTERIOR_SIZE)
+                }
+            })
         })
     })
+    
+
+    context.fillStyle = "purple"
+    context.fillRect(cockpit.x, cockpit.y, INTERIOR_SIZE, INTERIOR_SIZE)
+    context.fillStyle = "blue"
+    context.fillRect(terminal.x, terminal.y, INTERIOR_SIZE, INTERIOR_SIZE)
+    context.fillStyle = "white"
+    context.fillRect(ship_exit.x, ship_exit.y, INTERIOR_SIZE, INTERIOR_SIZE)
 
     context.restore()
 
@@ -217,10 +247,28 @@ function drawShipInterior() {
 
             const c = ["red", "purple", "green", "blue"]
             context.fillStyle = c[player.index]
-            context.fillRect(pos.x, pos.y, size/3, size/3)
+            context.fillRect(pos.x, pos.y, INTERIOR_SIZE/3, INTERIOR_SIZE/3)
             context.restore()    
         }
     })
+}
+
+function isInside(player_pos, destination) {
+    return (
+        isInsideSub(player_pos, destination) ||
+        isInsideSub({x: player_pos.x + 5, y: player_pos.y }, destination) ||
+        isInsideSub({x: player_pos.x, y: player_pos.y + 5 }, destination) ||
+        isInsideSub({x: player_pos.x + 5, y: player_pos.y + 5 }, destination)
+    )
+}
+
+function isInsideSub(pos, posPrime) {
+    return (
+        pos.x > posPrime.x &&
+        pos.x < posPrime.x + INTERIOR_SIZE &&
+        pos.y > posPrime.y &&
+        pos.y < posPrime.y + INTERIOR_SIZE
+    )
 }
 
 function findName(name, world) {
@@ -368,7 +416,11 @@ function updateGeodes() {
 }
 
 function updatePlayers() {
-
+    players.forEach(({buttons}) => {
+        if (!buttons.button_1) {
+            buttons.button_1_token = true
+        }
+    })
     players.forEach(player => {
         const { state, body } = player
         if (!body) return
@@ -388,27 +440,63 @@ function updateAstronaut(player) {
     const { buttons, body, index } = player
     body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
 
-    if (buttons.button_1) {
-        body.remove = true
-        player.body = temp_ship_body_reference
-        player.state = "ship_interior"
-        ship_state.player_state[index] = { x: 20, y: 20 + (index * 40), can_close: false }
+    if (buttons.button_1 && buttons.button_1_token) {
+        buttons.button_1_token = false
+        for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+            if (body.name === 'hangar' && distance(player.body, body) < 1.4) {
+                body.remove = true
+                player.state = "ship_interior"
+                player.body = body
+                ship_states.find(({id}) => id === 'hangar').player_state[player.index] = { x: 22, y: 22 + (player.index * 40) }
+            } else if (body.name === 'ship' && distance(player.body, body) < 1.4) {
+                body.remove = true
+                player.state = "ship_interior"
+                player.body = body
+                ship_states.find(({id}) => id === 'ship').player_state[player.index] = { x: 22, y: 22 + (player.index * 40) }
+            }
+        }
     }
 }
 
-
 function updateInterior(player) {
     const { buttons, index } = player
-    if (buttons.button_1) {
-        if (!ship_state.player_state[index].can_close) return
-        player.state = "ship_pilot"
-    } else {
-        ship_state.player_state[index].can_close = true
+    const player_pos = ship_state.player_state[player.index]
+    
+    if (buttons.button_1 && buttons.button_1_token) {
+        buttons.button_1_token = false
+        if (isInside(player_pos, cockpit)) {
+            player.state = "ship_pilot"
+        }
+        if (isInside(player_pos, terminal)) {
+
+        }
+        if (isInside(player_pos, ship_exit)) {
+            const [body_astronaut] = mapLoader(world, json.astronaut, {x: temp_ship_body_reference.GetPosition().x + 0.2, y: temp_ship_body_reference.GetPosition().y})
+            body_astronaut.name = 'astronaut' + player.index
+            player.state = "astronaut"
+            player.body = body_astronaut
+        }
+
     }
     if (buttons.axis_left === null) return
 
-    ship_state.player_state[index].x += buttons.axis_left[0]
-    ship_state.player_state[index].y += buttons.axis_left[1]
+    let smashed_wall = false
+    
+    const attempt_pos = {
+        x: ship_state.player_state[index].x + buttons.axis_left[0],
+        y: ship_state.player_state[index].y + buttons.axis_left[1] 
+    }
+    ship_interior_spec.forEach((row,y) => {
+        row.split("").forEach((r, x) => {
+            if (r === "X" && isInside(attempt_pos, {x: x*INTERIOR_SIZE, y: y*INTERIOR_SIZE})) {
+                smashed_wall = true
+            }
+        })
+    })
+    if (!smashed_wall) {
+        ship_state.player_state[index].x += buttons.axis_left[0]
+        ship_state.player_state[index].y += buttons.axis_left[1]
+    }
 }
 
 const ship_state_tmp = {
@@ -450,8 +538,14 @@ function updatePilot(player) {
         }
     }
 
-    if (!buttons.button_1) player.spawn_stuff_reset = true
-    if (buttons.button_1) {
+    if (buttons.button_1 && buttons.button_1_token) {
+        buttons.button_1_token = false
+        player.state = "ship_interior"
+        player.body = temp_ship_body_reference
+        ship_state.player_state[player.index] = { x: cockpit.x, y: cockpit.y }
+    }
+    if (!buttons.button_7) player.spawn_stuff_reset = true
+    if (buttons.button_7) {
         if (player.device === 'NONE') {
             
         } else if (player.device === 'LIFTER') {
