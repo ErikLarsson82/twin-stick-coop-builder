@@ -13,11 +13,12 @@ const _asteroid = require('../json/asteroid.json')
 let startTime = new Date()
 let endTime = null
 
-const gravityPresets = [-0.5]
+const gravityPresets = [-1]
 let gravityIdx = 0
 
+const player_colors = ['black', 'pink', 'blue', 'green']
 const json = {
-    map: _map_1, // HERE
+    map: _map_3, // HERE
     player: _player,
     geodes: _geodes,
     bullet: _bullet,
@@ -237,24 +238,12 @@ function updatePlayers() {
                         geode_body.ApplyImpulse({ x: 0, y: 1 }, geode_body.GetPosition())
                     }
                 }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
-                        mothership.ApplyImpulse({ x: 0, y: 1 }, mothership.GetPosition())               
-                    }
-                }
             } else if (player.device === 'DAMPER') {
                 for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
                     if (geode_body.name === 'geode' && distance(player.body, geode_body) < 3.5) {
                         geode_body.SetAngularDamping(1)
                         geode_body.SetLinearDamping(5)
                         geode_body.ApplyImpulse(new b2Vec2(0,0.03), geode_body.GetPosition())
-                    }
-                }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 3.5) {
-                        mothership.SetAngularDamping(1)
-                        mothership.SetLinearDamping(5)
-                        mothership.ApplyImpulse(new b2Vec2(0,0.03), mothership.GetPosition())
                     }
                 }
             } else if (player.device === 'TRACTOR_BEAM') {
@@ -266,14 +255,6 @@ function updatePlayers() {
                         geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
                     }
                 }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
-                        const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
-                        diff_vec.x *= -0.1
-                        diff_vec.y *= -0.1
-                        mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
-                    }
-                }
             } else if (player.device === 'FORCE_FIELD') {
                 for (let geode_body = world.GetBodyList(); geode_body; geode_body = geode_body.GetNext()) {
                     if (geode_body.name === 'geode' && distance(player.body, geode_body) < 4) {
@@ -281,14 +262,6 @@ function updatePlayers() {
                         diff_vec.x *= 0.1
                         diff_vec.y *= 0.1
                         geode_body.ApplyImpulse(diff_vec, geode_body.GetPosition())
-                    }
-                }
-                for (let mothership = world.GetBodyList(); mothership; mothership = mothership.GetNext()) {
-                    if (mothership.name === 'mothership' && distance(player.body, mothership) < 4) {
-                        const diff_vec = diff(mothership.GetPosition(), player.body.GetPosition())
-                        diff_vec.x *= 0.1
-                        diff_vec.y *= 0.1
-                        mothership.ApplyImpulse(diff_vec, mothership.GetPosition())
                     }
                 }
             } else if (player.device === 'BULLET' && gun_cooldown === 0) {
@@ -314,13 +287,13 @@ function updatePlayers() {
         if (buttons.axis_right) {
             player.angle += buttons.axis_right[0] * -0.1
         }
-        let diff = angle - body.GetAngle()
+        let diff_prime = angle - body.GetAngle()
 
         // Normalize difference into [-π, π]
-        diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+        diff_prime = Math.atan2(Math.sin(diff_prime), Math.cos(diff_prime))
 
         const turnSpeed = 5
-        body.SetAngularVelocity(diff * turnSpeed)
+        body.SetAngularVelocity(diff_prime * turnSpeed)
         
     })
     
@@ -340,8 +313,9 @@ const circleSize = {
 }
 
 function drawPlayers() {
-    players.forEach(({buttons, body, device}) => {
+    players.forEach(({buttons, body, device}, idx) => {
         const bodyPos = body.GetPosition()
+        const posC = box2dToScreenPosition(bodyPos)
         const dotRed = sum(bodyPos, aim(buttons.axis_left))
         const posA = box2dToScreenPosition(dotRed)
         context.fillStyle = "red"
@@ -351,6 +325,9 @@ function drawPlayers() {
         const posB = box2dToScreenPosition(dotGreen)
         context.fillStyle = "green"
         context.fillRect(posB.x, posB.y, 3, 3)
+
+        context.fillStyle = player_colors[idx]
+        context.fillRect(posC.x-10, posC.y-10, 20, 20)
 
         if (buttons.button_1 && ['DAMPER', 'LIFTER', 'TRACTOR_BEAM', 'FORCE_FIELD'].includes(device)) {
             const circlePos = box2dToScreenPosition(bodyPos)
