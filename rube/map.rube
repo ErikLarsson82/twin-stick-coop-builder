@@ -64,261 +64,16 @@
     [
       
       {
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 1,
-            "name" : "fixture0",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -2.586505651473999,
-                2.586506128311157,
-                2.586506128311157,
-                -2.586505651473999
-              ],
-              "y" : 
-              [
-                -11.36223220825195,
-                -11.36223220825195,
-                11.36223125457764,
-                11.36223125457764
-              ]
-            }
-          }
-        ],
-        "id" : 1,
-        "linearVelocity" : 0,
-        "name" : "body0",
-        "position" : 
-        {
-          "x" : 2.532356977462769,
-          "y" : -12.79030799865723
-        },
-        "type" : "static"
-      },
-      
-      {
-        "angle" : 1.570796370506287,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 2,
-            "name" : "fixture0",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -2.421526908874512,
-                2.421523094177246,
-                2.421525001525879,
-                -2.421523094177246
-              ],
-              "y" : 
-              [
-                -20.28624153137207,
-                -20.28624153137207,
-                20.28624343872070,
-                20.28624343872070
-              ]
-            }
-          }
-        ],
-        "id" : 2,
-        "linearVelocity" : 0,
-        "name" : "body0",
-        "position" : 
-        {
-          "x" : 22.88426589965820,
-          "y" : -21.97541809082031
-        },
-        "type" : "static"
-      },
-      
-      {
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 3,
-            "name" : "fixture0",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -2.586505889892578,
-                2.586498260498047,
-                2.586498260498047,
-                -2.586505889892578
-              ],
-              "y" : 
-              [
-                -11.36223030090332,
-                -11.36223030090332,
-                11.36223220825195,
-                11.36223220825195
-              ]
-            }
-          }
-        ],
-        "id" : 3,
-        "linearVelocity" : 0,
-        "name" : "body0",
-        "position" : 
-        {
-          "x" : 43.54363250732422,
-          "y" : -12.68556976318359
-        },
-        "type" : "static"
-      },
-      
-      {
-        "angle" : -1.570699334144592,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 4,
-            "name" : "fixture0",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -0.9710613489151001,
-                0.9706261754035950,
-                0.9710609316825867,
-                -0.9706260561943054
-              ],
-              "y" : 
-              [
-                -8.133244514465332,
-                -8.133172035217285,
-                8.133252143859863,
-                8.133170127868652
-              ]
-            }
-          }
-        ],
-        "id" : 4,
-        "linearVelocity" : 0,
-        "name" : "body0",
-        "position" : 
-        {
-          "x" : 38.04741668701172,
-          "y" : -0.9264826774597168
-        },
-        "type" : "static"
-      },
-      
-      {
-        "angle" : -1.570699334144592,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 5,
-            "name" : "fixture0",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -0.9710615277290344,
-                0.9706259369850159,
-                0.9710606932640076,
-                -0.9706260561943054
-              ],
-              "y" : 
-              [
-                -8.133246421813965,
-                -8.133173942565918,
-                8.133246421813965,
-                8.133173942565918
-              ]
-            }
-          }
-        ],
-        "id" : 5,
-        "linearVelocity" : 0,
-        "name" : "body0",
-        "position" : 
-        {
-          "x" : 8.068029403686523,
-          "y" : -0.9931333065032959
-        },
-        "type" : "static"
-      },
-      
-      {
         "active" : false,
         "angle" : 0,
         "angularVelocity" : 0,
-        "id" : 6,
+        "id" : 1,
         "linearVelocity" : 0,
-        "name" : "geode_spawn",
+        "name" : "spawn_ship_shop",
         "position" : 
         {
-          "x" : 12.17887687683105,
-          "y" : -4.714768409729004
+          "x" : 7.590204715728760,
+          "y" : -11.57431411743164
         },
         "type" : "static"
       },
@@ -332,8 +87,8 @@
         "name" : "spawn",
         "position" : 
         {
-          "x" : 15.49813270568848,
-          "y" : -5.439948081970215
+          "x" : 7.689842224121094,
+          "y" : -5.780136108398438
         },
         "type" : "static"
       },
@@ -347,8 +102,8 @@
         "name" : "asteroid_spawn",
         "position" : 
         {
-          "x" : 6.725111007690430,
-          "y" : -3.335513591766357
+          "x" : 15.79158306121826,
+          "y" : -15.77416801452637
         },
         "type" : "static"
       },
@@ -362,158 +117,8 @@
         "name" : "asteroid_spawn",
         "position" : 
         {
-          "x" : 5.556845664978027,
-          "y" : -2.686355590820312
-        },
-        "type" : "static"
-      },
-      
-      {
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 8,
-            "name" : "fixture1",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -6.700859069824219,
-                6.700838088989258,
-                5.104743957519531,
-                0.4623117446899414,
-                7.652987480163574,
-                5.487251758575439,
-                1.670384883880615,
-                1.045706748962402,
-                12.96962738037109,
-                25.13103675842285,
-                27.27558135986328,
-                29.03485870361328,
-                36.46302795410156,
-                35.52545928955078,
-                26.99268531799316,
-                30.84339523315430,
-                35.29005813598633,
-                48.26756286621094,
-                54.14521026611328,
-                44.17198944091797,
-                57.03942489624023,
-                68.70944213867188,
-                66.89070129394531,
-                24.13311767578125,
-                -16.20622062683105,
-                -6.700859069824219
-              ],
-              "y" : 
-              [
-                -6.700845241546631,
-                -6.700845241546631,
-                -3.921428680419922,
-                0.5916643142700195,
-                14.40613174438477,
-                22.99201583862305,
-                28.38571166992188,
-                32.23834991455078,
-                37.02663040161133,
-                25.65583801269531,
-                27.43906021118164,
-                31.36875152587891,
-                33.04189682006836,
-                23.54238891601562,
-                15.80408477783203,
-                11.97346115112305,
-                19.19881248474121,
-                26.42416381835938,
-                22.20166969299316,
-                9.833595275878906,
-                6.491703987121582,
-                26.52119064331055,
-                55.98527145385742,
-                67.73794555664062,
-                39.84061431884766,
-                6.700851440429688
-              ]
-            }
-          }
-        ],
-        "id" : 10,
-        "linearVelocity" : 0,
-        "name" : "body1",
-        "position" : 
-        {
-          "x" : 8.909307479858398,
-          "y" : 6.591113567352295
-        },
-        "type" : "static"
-      },
-      
-      {
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "awake" : true,
-        "fixture" : 
-        [
-          
-          {
-            "density" : 1,
-            "friction" : 0.2,
-            "id" : 9,
-            "name" : "fixture2",
-            "shapes" : 
-            [
-              
-              {
-                "type" : "polygon"
-              }
-            ],
-            "vertices" : 
-            {
-              "x" : 
-              [
-                -7.901561737060547,
-                11.19805908203125,
-                19.98868179321289,
-                28.04674911499023,
-                39.10828781127930,
-                36.91063308715820,
-                -0.8890495300292969,
-                -7.755050659179688
-              ],
-              "y" : 
-              [
-                -35.66527938842773,
-                -32.51530456542969,
-                -26.77610206604004,
-                -17.52064323425293,
-                0.5986933708190918,
-                11.53901958465576,
-                5.777160167694092,
-                7.755050659179688
-              ]
-            }
-          }
-        ],
-        "id" : 11,
-        "linearVelocity" : 0,
-        "name" : "body2",
-        "position" : 
-        {
-          "x" : 53.84939956665039,
-          "y" : -7.674766540527344
+          "x" : 16.25833129882812,
+          "y" : -15.07692050933838
         },
         "type" : "static"
       },
@@ -524,11 +129,11 @@
         "angularVelocity" : 0,
         "id" : 12,
         "linearVelocity" : 0,
-        "name" : "mothership_spawn",
+        "name" : "refinery_spawn",
         "position" : 
         {
-          "x" : 22.78422737121582,
-          "y" : -15.67500495910645
+          "x" : 7.752353191375732,
+          "y" : -8.736713409423828
         },
         "type" : "static"
       },
@@ -542,368 +147,8 @@
         "name" : "geode_spawn",
         "position" : 
         {
-          "x" : 6.679966926574707,
-          "y" : -2.356626987457275
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "id" : 14,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 32.33085250854492,
-          "y" : -2.377355575561523
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -4.580647468566895,
-        "angularVelocity" : 0,
-        "id" : 15,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 36.71355438232422,
-          "y" : -19.35061836242676
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "id" : 16,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 15.11372661590576,
-          "y" : 17.45017242431641
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "id" : 17,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 27.79847335815430,
-          "y" : 37.45229721069336
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "id" : 18,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 43.83799362182617,
-          "y" : 24.01735496520996
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : 0,
-        "angularVelocity" : 0,
-        "id" : 19,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 71.93562316894531,
-          "y" : 21.85626220703125
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -4.311518669128418,
-        "angularVelocity" : 0,
-        "id" : 20,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 35.56057357788086,
-          "y" : -19.13824844360352
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -4.311518669128418,
-        "angularVelocity" : 0,
-        "id" : 21,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 36.64722824096680,
-          "y" : -18.37293624877930
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -4.311518669128418,
-        "angularVelocity" : 0,
-        "id" : 22,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 37.82927322387695,
-          "y" : -18.99665451049805
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.337406635284424,
-        "angularVelocity" : 0,
-        "id" : 23,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 33.32569885253906,
-          "y" : -2.631774425506592
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.337406635284424,
-        "angularVelocity" : 0,
-        "id" : 24,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 32.30807113647461,
-          "y" : -3.339103221893311
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.337406635284424,
-        "angularVelocity" : 0,
-        "id" : 25,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 31.32550621032715,
-          "y" : -2.417099714279175
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.1795999109745026,
-        "angularVelocity" : 0,
-        "id" : 26,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 15.93671989440918,
-          "y" : 18.23514556884766
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.1795999109745026,
-        "angularVelocity" : 0,
-        "id" : 27,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 15.98073768615723,
-          "y" : 16.90676689147949
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.1795999109745026,
-        "angularVelocity" : 0,
-        "id" : 28,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 14.81093025207520,
-          "y" : 16.26039505004883
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.460738301277161,
-        "angularVelocity" : 0,
-        "id" : 29,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 28.40662384033203,
-          "y" : 36.51618957519531
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.460738301277161,
-        "angularVelocity" : 0,
-        "id" : 30,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 27.14615631103516,
-          "y" : 36.09458923339844
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.460738301277161,
-        "angularVelocity" : 0,
-        "id" : 31,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 26.19258499145508,
-          "y" : 37.03104400634766
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.6753103137016296,
-        "angularVelocity" : 0,
-        "id" : 32,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 45.167480468750,
-          "y" : 24.09474754333496
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.6753103137016296,
-        "angularVelocity" : 0,
-        "id" : 33,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 44.57434844970703,
-          "y" : 22.90532875061035
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.6753103137016296,
-        "angularVelocity" : 0,
-        "id" : 34,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 43.23789596557617,
-          "y" : 22.89318466186523
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.6753103137016296,
-        "angularVelocity" : 0,
-        "id" : 35,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 71.16947937011719,
-          "y" : 20.78959655761719
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.6753103137016296,
-        "angularVelocity" : 0,
-        "id" : 36,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 72.50592803955078,
-          "y" : 20.80174255371094
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -0.6753103137016296,
-        "angularVelocity" : 0,
-        "id" : 37,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 73.09906005859375,
-          "y" : 21.99116134643555
+          "x" : 16.61203384399414,
+          "y" : -15.85323143005371
         },
         "type" : "static"
       },
@@ -917,83 +162,8 @@
         "name" : "asteroid_spawn",
         "position" : 
         {
-          "x" : 7.765306949615479,
-          "y" : -3.514555215835571
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.191574096679688,
-        "angularVelocity" : 0,
-        "id" : 39,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 8.685960769653320,
-          "y" : -3.403658390045166
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.191574096679688,
-        "angularVelocity" : 0,
-        "id" : 40,
-        "linearVelocity" : 0,
-        "name" : "asteroid_spawn",
-        "position" : 
-        {
-          "x" : 9.631723403930664,
-          "y" : -3.371226310729980
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.460702419281006,
-        "angularVelocity" : 0,
-        "id" : 41,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 7.515878677368164,
-          "y" : -2.737442970275879
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.460702419281006,
-        "angularVelocity" : 0,
-        "id" : 42,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 8.190675735473633,
-          "y" : -2.597252368927002
-        },
-        "type" : "static"
-      },
-      
-      {
-        "active" : false,
-        "angle" : -1.460702419281006,
-        "angularVelocity" : 0,
-        "id" : 43,
-        "linearVelocity" : 0,
-        "name" : "geode_spawn",
-        "position" : 
-        {
-          "x" : 8.999386787414551,
-          "y" : -2.541804075241089
+          "x" : 16.63942337036133,
+          "y" : -16.96306991577148
         },
         "type" : "static"
       },
@@ -1008,8 +178,8 @@
           {
             "density" : 1,
             "friction" : 0.2,
-            "id" : 6,
-            "name" : "fixture3",
+            "id" : 7,
+            "name" : "stone",
             "shapes" : 
             [
               
@@ -1021,36 +191,50 @@
             {
               "x" : 
               [
-                -2.192812919616699,
-                -4.342711448669434,
-                -5.924186706542969,
-                -6.773216724395752,
-                -6.768866062164307,
-                1.283676862716675,
-                0.5170192718505859,
-                -0.6575782299041748
+                -1.496580123901367,
+                2.139781951904297,
+                4.390861511230469,
+                8.269645690917969,
+                7.196052551269531,
+                3.767482757568359,
+                2.745336532592773,
+                1.411504745483398,
+                -0.2340164184570312,
+                -1.533216476440430,
+                -4.598651885986328,
+                -6.468780517578125,
+                -6.780467987060547,
+                -6.018562316894531,
+                -5.325923919677734
               ],
               "y" : 
               [
-                -2.455843925476074,
-                -1.585270643234253,
-                -0.01702022552490234,
-                1.861527681350708,
-                -4.480840682983398,
-                -4.468170166015625,
-                -3.472864151000977,
-                -2.849985361099243
+                -7.836417198181152,
+                -7.714833259582520,
+                -3.922259330749512,
+                -1.341803550720215,
+                2.762459754943848,
+                5.931658267974854,
+                3.749841690063477,
+                5.723865985870361,
+                6.485769748687744,
+                6.797458171844482,
+                5.031226158142090,
+                3.489730834960938,
+                0.9785394668579102,
+                -2.225292205810547,
+                -6.779770851135254
               ]
             }
           }
         ],
-        "id" : 44,
+        "id" : 45,
         "linearVelocity" : 0,
-        "name" : "lava",
+        "name" : "stone",
         "position" : 
         {
-          "x" : 11.85108947753906,
-          "y" : -15.10302543640137
+          "x" : 22.78248786926270,
+          "y" : -11.87662410736084
         },
         "type" : "static"
       }

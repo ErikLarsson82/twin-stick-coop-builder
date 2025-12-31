@@ -16,7 +16,7 @@
 				{
 					"density" : 10.69084453582764,
 					"friction" : 0.2,
-					"name" : "fixture0",
+					"name" : "geode",
 					"polygon" : 
 					{
 						"vertices" : 
@@ -46,7 +46,7 @@
 				{
 					"density" : 10.69084453582764,
 					"friction" : 0.2,
-					"name" : "fixture0",
+					"name" : "geode",
 					"polygon" : 
 					{
 						"vertices" : 
