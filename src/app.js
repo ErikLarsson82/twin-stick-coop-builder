@@ -5,6 +5,7 @@ const _map_asteroid_1 = require('../json/map_asteroid_1.json')
 const _ship_shop = require('../json/ship_shop.json')
 const _astronaut = require('../json/astronaut.json')
 const _astronaut_observer_cone = require('../json/astronaut_observer_cone.json')
+const _astronaut_observer_cone_upgraded = require('../json/astronaut_observer_cone_upgraded.json')
 const _geodes = require('../json/geodes.json')
 const _bullet = require('../json/bullet.json')
 const _asteroid = require('../json/asteroid.json')
@@ -12,14 +13,36 @@ const _asteroid = require('../json/asteroid.json')
 const button_help_icon_a = new Image(12, 12)
 button_help_icon_a.src = "images/button_help_icon_a.png"
 
+const INFINITE_MONEY = true
+
 const MAGIC_NUMBERS = {
     player: {
         backback_limits: {
-            BACKPACK_LIMIT_STONE: 5 * 1000,
-            BACKPACK_LIMIT_GEODE: 20 * 1000,
+            standard: {
+                BACKPACK_LIMIT_STONE: 5 * 60,
+                BACKPACK_LIMIT_GEODE: 20 * 60,
+            },
+            upgraded_backpack: {
+                BACKPACK_LIMIT_STONE: 10 * 60,
+                BACKPACK_LIMIT_GEODE: 40 * 60,
+            }
         },
         collision: {
             DISTANCE_TO_SHOP: 3
+        }
+    },
+    upgrades: {
+        backpack_upgrade_cost: {
+            stone: 10 * 60,
+            geode: 0,
+        },
+        vacuum_cone_upgrade_cost: {
+            stone: 10 * 60,
+            geode: 0,
+        },
+        vacuum_speed_upgrade_cost: {
+            stone: 10 * 60,
+            geode: 0,
         }
     }
 }
@@ -32,6 +55,7 @@ const json = {
     ship_shop: _ship_shop,
     astronaut: _astronaut,    
     astronaut_observer_cone: _astronaut_observer_cone,
+    astronaut_observer_cone_upgraded: _astronaut_observer_cone_upgraded,
     geodes: _geodes,
     bullet: _bullet,
     asteroid: _asteroid,
@@ -55,14 +79,46 @@ angle: 90,
 gun_cooldown: 0,
 device: null,
 */
-    
+
+const ship_shop_state = {
+    resources: {
+        stone: 0,
+        geode: 0,
+    }
+}
+
+const ship_shop_ui = {
+    name_label: 'Shop:',
+    options: ['Transfer minerals', 'Buy', 'Upgrades'],
+    selected: null,
+}
+const ship_shop_sub_ui_buy = {
+    name_label: 'Buy:',
+    options: ['Ship: Venom', 'Ship: Clusterman'],
+    selected: null,
+}
+const ship_shop_sub_ui_upgrades = {
+    name_label: 'Upgrade:',
+    options: ['Vacuum cone', 'Backpack storage', 'Vacuum speed'],
+    selected: null,
+}
+const ui_list = [ship_shop_ui, ship_shop_sub_ui_buy, ship_shop_sub_ui_upgrades]
+
 const players = new Array(4).fill().map((_, index) => ({
     index,
     connected: false,
     equipment: 'VACUUM',
+    vacuum_size: 'SMALL',
+    vacuum_speed: 1,
     backpack: {
-        stone: 0,
-        geode: 0,
+        content: {
+            stone: 0,
+            geode: 0,
+        },
+        limit: {
+            stone: MAGIC_NUMBERS.player.backback_limits.standard.BACKPACK_LIMIT_STONE,
+            geode: MAGIC_NUMBERS.player.backback_limits.standard.BACKPACK_LIMIT_GEODE,
+        }
     },
     vacuum: {
         is_collecting_stone: 0,
@@ -72,13 +128,22 @@ const players = new Array(4).fill().map((_, index) => ({
         button_1: false,
         button_1_token: false,
         button_2: false,
+        button_2_token: false,
         button_3: false,
         button_4: false,
         shoulder_top_left: false,
         shoulder_top_right: false,
         shoulder_bottom_right: false,
         axis_right: null,
-        axis_left: null
+        axis_left: null,
+        d_pad_button_up: false,
+        d_pad_button_up_token: false,
+        d_pad_button_down: false,
+        d_pad_button_down_token: false,
+        d_pad_button_left: false,
+        d_pad_button_left_token: false,
+        d_pad_button_right: false,
+        d_pad_button_right_token: false,
     }
 }))
 
@@ -111,9 +176,13 @@ function init() {
         player.name = "player_0"
         players[0].body = player
 
-        const [observer_cone] = mapLoader(world, json.astronaut_observer_cone, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})
-        observer_cone.name = "player_0_observer_cone"
-        observer_cone.player = player
+        const [observer_cone_small] = mapLoader(world, json.astronaut_observer_cone, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})
+        observer_cone_small.name = "player_0_observer_cone_small"
+        observer_cone_small.player = player
+
+        const [observer_cone_large] = mapLoader(world, json.astronaut_observer_cone_upgraded, {x: playerSpawn.GetPosition().x, y: playerSpawn.GetPosition().y})
+        observer_cone_large.name = "player_0_observer_cone_large"
+        observer_cone_large.player = player
     } else {
         console.error('Missing player spawn')
     }
@@ -197,7 +266,14 @@ function updatePlayers() {
         // TODO get this from where? angle, gun_cooldown
         const { buttons, body } = player
         if (!buttons.button_1) buttons.button_1_token = true
+        if (!buttons.button_2) buttons.button_2_token = true
+        if (!buttons.d_pad_button_up) buttons.d_pad_button_up_token = true
+        if (!buttons.d_pad_button_down) buttons.d_pad_button_down_token = true
+        if (!buttons.d_pad_button_left) buttons.d_pad_button_left_token = true
+        if (!buttons.d_pad_button_right) buttons.d_pad_button_right_token = true
         if (!body) return
+
+        if (updateUI(player)) return
         /*
         player.gun_cooldown = Math.max(0, gun_cooldown - 1)
         
@@ -241,12 +317,11 @@ function updatePlayers() {
             
         }
         */
-
-        if (player.vacuum.is_collecting_stone > 0 && player.backpack.stone < MAGIC_NUMBERS.player.backback_limits.BACKPACK_LIMIT_STONE) {
-            player.backpack.stone += 1
+        if (player.vacuum.is_collecting_stone > 0 && player.backpack.content.stone < player.backpack.limit.stone) {
+            player.backpack.content.stone += players[0].vacuum_speed
         }
-        if (player.vacuum.is_collecting_geode > 0 && player.backpack.geode < MAGIC_NUMBERS.player.backback_limits.BACKPACK_LIMIT_GEODE) {
-            player.backpack.geode += 1
+        if (player.vacuum.is_collecting_geode > 0 && player.backpack.content.geode < player.backpack.limit.geode) {
+            player.backpack.content.geode += players[0].vacuum_speed
         }
         
         body.ApplyImpulse(aim(buttons.axis_left, 0.05), body.GetPosition())
@@ -254,16 +329,33 @@ function updatePlayers() {
 
         for (let body = world.GetBodyList(); body; body = body.GetNext()) {
             if (!players[0].body) break
-            if (body.name !== 'player_0_observer_cone') continue
+            if (players[0].equipment !== 'VACUUM') break
+            if (body.name !== 'player_0_observer_cone_small') continue
             
             const target = buttons.axis_right ? vectorToBox2dAngle({x: buttons.axis_right[0], y: buttons.axis_right[1]*-1}) : 0
             const observer_pos = buttons.axis_right ? players[0].body.GetPosition() : { x: -2, y: -2 }
-            body.SetPositionAndAngle(observer_pos, target)
+            players[0].vacuum_size === 'SMALL'
+            ? body.SetPositionAndAngle(observer_pos, target)
+            : body.SetPositionAndAngle({ x: -2, y: -2 }, 0)
+        }
+        for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+            if (!players[0].body) break
+            if (players[0].equipment !== 'VACUUM') break
+            if (body.name !== 'player_0_observer_cone_large') continue
+            
+            const target = buttons.axis_right ? vectorToBox2dAngle({x: buttons.axis_right[0], y: buttons.axis_right[1]*-1}) : 0
+            const observer_pos = buttons.axis_right ? players[0].body.GetPosition() : { x: -2, y: -2 }
+            players[0].vacuum_size === 'LARGE'
+            ? body.SetPositionAndAngle(observer_pos, target)
+            : body.SetPositionAndAngle({ x: -2, y: -2 }, 0)
         }
 
         findBodyAndFn('ship_shop', _body => {
-            if (buttons.button_1 && buttons.button_1_token && distance(_body, body) < MAGIC_NUMBERS.player.collision.DISTANCE_TO_SHOP) {
+            if (buttons.button_1 && buttons.button_1_token) {
                 buttons.button_1_token = false
+                if (distance(_body, body) < MAGIC_NUMBERS.player.collision.DISTANCE_TO_SHOP) {
+                    ship_shop_ui.selected = 0
+                }
             }
         })
 
@@ -271,6 +363,105 @@ function updatePlayers() {
             buttons.button_1_token = false
         }
     })
+}
+
+function updateUI(player) {
+    const { buttons } = player
+    let interaction = false
+    if (buttons.d_pad_button_up && buttons.d_pad_button_up_token) {
+        buttons.d_pad_button_up_token = false
+        ui_list.forEach(ui => {
+            if (ui.selected !== null) {
+                interaction = true
+                ui.selected = (ui.selected - 1 + ui.options.length) % ui.options.length
+            }
+        })
+    }
+    if (buttons.d_pad_button_down && buttons.d_pad_button_down_token) {
+        buttons.d_pad_button_down_token = false
+        ui_list.forEach(ui => {
+            if (ui.selected !== null) {
+                interaction = true
+                ui.selected = (ui.selected + 1 + ui.options.length) % ui.options.length
+            }
+        })
+    }
+    if (buttons.button_1 && buttons.button_1_token) {        
+        if (ship_shop_ui.selected !== null) {
+            buttons.button_1_token = false
+            interaction = true
+            if (ship_shop_ui.selected === 0) {
+                // 'Transfer minerals'
+                ship_shop_state.resources.stone += players[0].backpack.content.stone
+                ship_shop_state.resources.geode += players[0].backpack.content.geode
+                players[0].backpack.content.stone = 0
+                players[0].backpack.content.geode = 0
+            } else if (ship_shop_ui.selected === 1) {
+                // 'Buy'
+                ship_shop_ui.selected = null
+                ship_shop_sub_ui_buy.selected = 0
+            } else if (ship_shop_ui.selected === 2) {
+                // 'Upgrades'
+                ship_shop_ui.selected = null
+                ship_shop_sub_ui_upgrades.selected = 0
+            }
+        } else if (ship_shop_sub_ui_upgrades.selected !== null) {
+            buttons.button_1_token = false
+            interaction = true
+            if (ship_shop_sub_ui_upgrades.selected === 0) {
+                // 'Vacuum cone'
+                console.log('Vacuum cone')
+                const has_stone = ship_shop_state.resources.stone >= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.stone
+                const has_geode = ship_shop_state.resources.geode >= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.geode
+                if (has_stone && has_geode || INFINITE_MONEY) {
+                    ship_shop_state.resources.stone -= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.stone
+                    ship_shop_state.resources.geode -= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.geode
+                    players[0].vacuum_size = 'LARGE'
+                    console.log('Vacuum storage upgraded')
+                } else {
+                    console.log('Cant afford')
+                }
+            } else if (ship_shop_sub_ui_upgrades.selected === 1) {
+                // 'Backpack storage'
+                const has_stone = ship_shop_state.resources.stone >= MAGIC_NUMBERS.upgrades.backpack_upgrade_cost.stone
+                const has_geode = ship_shop_state.resources.geode >= MAGIC_NUMBERS.upgrades.backpack_upgrade_cost.geode
+                if (has_stone && has_geode || INFINITE_MONEY) {
+                    ship_shop_state.resources.stone -= MAGIC_NUMBERS.upgrades.backpack_upgrade_cost.stone
+                    ship_shop_state.resources.geode -= MAGIC_NUMBERS.upgrades.backpack_upgrade_cost.geode
+                    players[0].backpack.limit.stone = MAGIC_NUMBERS.player.backback_limits.upgraded_backpack.BACKPACK_LIMIT_STONE
+                    players[0].backpack.limit.geode = MAGIC_NUMBERS.player.backback_limits.upgraded_backpack.BACKPACK_LIMIT_GEODE
+                    console.log('Backpack storage upgraded')
+                } else {
+                    console.log('Cant afford')
+                }
+            } else if (ship_shop_sub_ui_upgrades.selected === 2) {
+                // 'Drill speed'
+                console.log('Vacuum speed')
+                const has_stone = ship_shop_state.resources.stone >= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.stone
+                const has_geode = ship_shop_state.resources.geode >= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.geode
+                if (has_stone && has_geode || INFINITE_MONEY) {
+                    ship_shop_state.resources.stone -= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.stone
+                    ship_shop_state.resources.geode -= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.geode
+                    players[0].vacuum_speed = 2
+                    console.log('Backpack storage upgraded')
+                } else {
+                    console.log('Cant afford')
+                }
+            }
+        }
+    }
+    if (buttons.button_2 && buttons.button_2_token) {
+        buttons.button_2_token = false
+        interaction = true
+        if (ship_shop_sub_ui_buy.selected !== null || ship_shop_sub_ui_upgrades.selected !== null) {
+            ship_shop_sub_ui_buy.selected = null
+            ship_shop_sub_ui_upgrades.selected = null
+            ship_shop_ui.selected = 0
+        } else {
+            ship_shop_ui.selected = null
+        }
+    }
+    return interaction
 }
 
 const colors = {
@@ -342,14 +533,35 @@ function drawWorld() {
 
 function drawResourcesUI() {
     context.fillStyle = 'black'
-    context.fillRect(250, 900, 700, 180)
+    context.fillRect(250, 900, 900, 180)
     //context.fillRect(1200, 900, 200, 70)
     
     context.font = "26px serif"
     context.fillStyle = 'white'
     players.forEach((p, idx) => {
-        context.fillText(`Player ${idx+1} device: ? backpack: {stone=${p.backpack.stone.toFixed(0)},geode=${p.backpack.geode.toFixed(0)}} ${players[0].vacuum.is_collecting_stone} ${players[0].vacuum.is_collecting_geode}`, 270, 960 + (idx*30))
+        context.fillText(`Player ${idx+1} device: ${p.equipment} backpack: {stone=${p.backpack.content.stone.toFixed(0)},geode=${p.backpack.content.geode.toFixed(0)}} ${players[0].vacuum.is_collecting_stone} ${players[0].vacuum.is_collecting_geode}`, 270, 960 + (idx*30))
     })
+
+    ui_list.forEach(ui => {
+        const row_size = 25
+        const padding = 20
+        if (ui.selected === null) return
+        context.save()
+        context.translate(1600, 100)
+        context.fillStyle = 'black'
+        context.fillRect(0, 0, 300, 180)
+        context.font = '26px serif'
+        context.fillStyle = 'gray'
+        context.fillText('Player 1', padding, padding + (row_size * 1))
+        context.fillStyle = 'white'
+        context.fillText(ui.name_label, padding, padding + (row_size * 2))
+        ui.options.forEach((option, option_idx) => {
+            const text_option_including_selected = `${ui.selected === option_idx ? '-> ': '   '} ${option}`
+            context.fillText(text_option_including_selected, padding, padding + ((3 + option_idx) * row_size))
+        })
+        context.restore()
+    })
+    
     /*
     if (endTime) {
         context.fillText("Time:" + ((endTime.getTime() - startTime.getTime()) / 1000).toFixed(2), 1200, 960)
@@ -483,14 +695,30 @@ function setupContacts(contactListener) {
     }
 
     // Collection stone and geode
+    
     contactListener.BeginContact = contact => {
-        if (hasBodyName(contact, 'player_0_observer_cone') && hasFixtureName(contact, 'stone')) {
+        // Small
+        if (hasBodyName(contact, 'player_0_observer_cone_small') && hasFixtureName(contact, 'stone')) {
+            console.log('ya')
             // TODO player index
             players[0].vacuum.is_collecting_stone += 1
             return
         }
         
-        if (hasBodyName(contact, 'player_0_observer_cone') && hasBodyName(contact, 'geode')) {
+        if (hasBodyName(contact, 'player_0_observer_cone_small') && hasBodyName(contact, 'geode')) {
+            // TODO player index
+            players[0].vacuum.is_collecting_geode += 1
+            return
+        }
+
+        // Large
+        if (hasBodyName(contact, 'player_0_observer_cone_large') && hasFixtureName(contact, 'stone')) {
+            // TODO player index
+            players[0].vacuum.is_collecting_stone += 1
+            return
+        }
+        
+        if (hasBodyName(contact, 'player_0_observer_cone_large') && hasBodyName(contact, 'geode')) {
             // TODO player index
             players[0].vacuum.is_collecting_geode += 1
             return
@@ -498,13 +726,27 @@ function setupContacts(contactListener) {
     }
     
     contactListener.EndContact = contact => {
-        if (hasBodyName(contact, 'player_0_observer_cone') && hasFixtureName(contact, 'stone')) {
+        // Small
+        if (hasBodyName(contact, 'player_0_observer_cone_small') && hasFixtureName(contact, 'stone')) {
             // TODO player index
             players[0].vacuum.is_collecting_stone -= 1
             return
         }
         
-        if (hasBodyName(contact, 'player_0_observer_cone') && hasBodyName(contact, 'geode')) {
+        if (hasBodyName(contact, 'player_0_observer_cone_small') && hasBodyName(contact, 'geode')) {
+            // TODO player index
+            players[0].vacuum.is_collecting_geode -= 1
+            return
+        }
+
+        // Large
+        if (hasBodyName(contact, 'player_0_observer_cone_large') && hasFixtureName(contact, 'stone')) {
+            // TODO player index
+            players[0].vacuum.is_collecting_stone -= 1
+            return
+        }
+        
+        if (hasBodyName(contact, 'player_0_observer_cone_large') && hasBodyName(contact, 'geode')) {
             // TODO player index
             players[0].vacuum.is_collecting_geode -= 1
             return
@@ -562,7 +804,18 @@ function initGamepad() {
 
     gamepad.on('hold',    'stick_axis_right', e => p[e.player].buttons.axis_right = e.value)
     gamepad.on('release', 'stick_axis_right', e => p[e.player].buttons.axis_right = null)
+
+    gamepad.on('hold',   'd_pad_up', e => p[e.player].buttons.d_pad_button_up = true)
+    gamepad.on('release','d_pad_up', e => p[e.player].buttons.d_pad_button_up = false)
     
+    gamepad.on('hold',   'd_pad_down', e => p[e.player].buttons.d_pad_button_down = true)
+    gamepad.on('release','d_pad_down', e => p[e.player].buttons.d_pad_button_down = false)
+
+    gamepad.on('hold',   'd_pad_left', e => p[e.player].buttons.d_pad_button_left = true)
+    gamepad.on('release','d_pad_left', e => p[e.player].buttons.d_pad_button_left = false)
+
+    gamepad.on('hold',   'd_pad_right', e => p[e.player].buttons.d_pad_button_right = true)
+    gamepad.on('release','d_pad_right', e => p[e.player].buttons.d_pad_button_right = false)
     
 }
 

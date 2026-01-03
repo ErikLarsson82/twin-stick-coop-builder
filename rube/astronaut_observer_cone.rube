@@ -74,7 +74,7 @@
             "density" : 1,
             "friction" : 0.2,
             "id" : 2,
-            "name" : "vaccum_sensor_cone",
+            "name" : "vaccum_sensor_cone_small",
             "sensor" : true,
             "shapes" : 
             [
@@ -117,7 +117,7 @@
           "y" : -0.001696665305644274
         },
         "massData-mass" : 0.8882288932800293,
-        "name" : "astronaut",
+        "name" : "vacuum",
         "position" : 0,
         "type" : "dynamic"
       }
