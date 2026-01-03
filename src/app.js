@@ -3,6 +3,7 @@ const Box2D = require('./Box2D-module')
 const mapLoader = require('./mapLoader')
 const _map_asteroid_1 = require('../json/map_asteroid_1.json')
 const _ship_shop = require('../json/ship_shop.json')
+const _generic_rock = require('../json/generic_rock.json')
 const _astronaut = require('../json/astronaut.json')
 const _astronaut_observer_cone = require('../json/astronaut_observer_cone.json')
 const _astronaut_observer_cone_upgraded = require('../json/astronaut_observer_cone_upgraded.json')
@@ -12,6 +13,9 @@ const _asteroid = require('../json/asteroid.json')
 
 const button_help_icon_a = new Image(12, 12)
 button_help_icon_a.src = "images/button_help_icon_a.png"
+
+let startTime = new Date()
+let endTime = null
 
 const INFINITE_MONEY = true
 
@@ -46,8 +50,6 @@ const MAGIC_NUMBERS = {
         }
     }
 }
-let startTime = new Date()
-let endTime = null
 
 const player_colors = ['black', 'pink', 'blue', 'green']
 const json = {
@@ -59,8 +61,11 @@ const json = {
     geodes: _geodes,
     bullet: _bullet,
     asteroid: _asteroid,
+    generic_rock: _generic_rock,
 }
+
 var canvas, context, world, debugDraw, gamepad, contactListener
+
 
 const b2Vec2 = Box2D.Common.Math.b2Vec2
 
@@ -104,7 +109,9 @@ const ship_shop_sub_ui_upgrades = {
 }
 const ui_list = [ship_shop_ui, ship_shop_sub_ui_buy, ship_shop_sub_ui_upgrades]
 
-const players = new Array(4).fill().map((_, index) => ({
+let generic_rock_states = []
+
+const players = new Array(4).fill(null).map((_, index) => ({
     index,
     connected: false,
     equipment: 'VACUUM',
@@ -146,6 +153,8 @@ const players = new Array(4).fill().map((_, index) => ({
         d_pad_button_right_token: false,
     }
 }))
+
+window.kurt = Box2D
 
 window.addEventListener('load', init)
 
@@ -192,6 +201,16 @@ function init() {
         ship_shop.name = "ship_shop"        
     })
 
+    findAllName('spawn_generic_rock', world).forEach(node => {
+        const [generic_rock] = mapLoader(world, json.generic_rock, {x: node.GetPosition().x, y: node.GetPosition().y})
+        generic_rock_states.push({
+            body: generic_rock,
+            stone: 50,
+            geodes: 10,
+            remove_me: false
+        })
+    })
+
     findAllName('geode_spawn', world).forEach(node => {
         const [geode] = mapLoader(world, json.geodes, {x: node.GetPosition().x, y: node.GetPosition().y})
         geode.name = "geode"
@@ -221,6 +240,8 @@ function gameTick() {
 
     updateGeodes()
 
+    updateRocks()
+
     updatePlayers()
     
     removeBodies()
@@ -247,6 +268,27 @@ function checkGameOver() {
     if (!found && !endTime) {
         endTime = new Date()
     }
+}
+
+function updateRocks() {
+    generic_rock_states = generic_rock_states.filter(x => {
+        
+        for (let body = world.GetBodyList(); body; body = body.GetNext()) {
+            if (body.name !== 'player_0_observer_cone_small') continue
+            let manifold = new Box2D.Collision.b2Manifold()
+            Box2D.Collision.b2Collision.CollidePolygonAndCircle(manifold, body.m_fixtureList.m_shape, body.m_xf, x.body.m_fixtureList.m_shape, x.body.m_xf)
+            if (manifold.m_pointCount > 0 && players[0].backpack.content.stone < MAGIC_NUMBERS.player.backback_limits.standard.BACKPACK_LIMIT_STONE) {
+                x.stone -= 1
+                players[0].backpack.content.stone += 1
+            }
+        }
+        if (x.stone <= 0) {
+            x.body.remove = true
+            x.body = null
+            return false
+        }
+        return true
+    })
 }
 
 function updateGeodes() {
@@ -695,11 +737,16 @@ function setupContacts(contactListener) {
     }
 
     // Collection stone and geode
-    
+    return 
     contactListener.BeginContact = contact => {
+        if (hasBodyName(contact, 'player_0_observer_cone_small') && hasBodyName(contact, 'generic_rock')) {
+            // TODO player index
+            players[0].vacuum.is_collecting_stone += 1
+            return
+        }
+
         // Small
         if (hasBodyName(contact, 'player_0_observer_cone_small') && hasFixtureName(contact, 'stone')) {
-            console.log('ya')
             // TODO player index
             players[0].vacuum.is_collecting_stone += 1
             return
