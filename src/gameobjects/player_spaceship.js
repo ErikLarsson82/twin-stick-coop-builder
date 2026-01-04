@@ -1,5 +1,5 @@
-const mapLoader = require('../mapLoader')
-const { iterate_bodies, box2dToScreenPosition } = require('../helpers')
+const mapLoader = require('../util/mapLoader')
+const { iterate_bodies, box2dToScreenPosition } = require('../util/helpers')
 
 /** @type {GameObject} */
 const gameobject_player_spaceship = {

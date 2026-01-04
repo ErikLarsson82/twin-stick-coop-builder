@@ -1,8 +1,8 @@
 
 const Box2D = require('./Box2D-module')
-const mapLoader = require('./mapLoader')
-const initGamepad = require('./gamepad_interface')
-const { assertNotNull } = require('./helpers')
+const mapLoader = require('./util/mapLoader')
+const initGamepad = require('./gamepads/gamepad_interface')
+const { assertNotNull } = require('./util/helpers')
 const _map_vertical_slice = require('../json/map_vertical_slice.json')
 const _spaceship = require('../json/spaceship.json')
 const gameobject_player_spaceship = require('./gameobjects/player_spaceship')
