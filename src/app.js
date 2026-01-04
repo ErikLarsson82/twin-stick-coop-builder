@@ -274,7 +274,9 @@ function updateRocks() {
     generic_rock_states = generic_rock_states.filter(x => {
         
         for (let body = world.GetBodyList(); body; body = body.GetNext()) {
-            if (body.name !== 'player_0_observer_cone_small') continue
+            const isRelevantBody = body.name === 'player_0_observer_cone_small' || body.name === 'player_0_observer_cone_large'
+            if (!isRelevantBody) continue
+            //if (body.name !== 'player_0_observer_cone_small') continue
             let manifold = new Box2D.Collision.b2Manifold()
             Box2D.Collision.b2Collision.CollidePolygonAndCircle(manifold, body.m_fixtureList.m_shape, body.m_xf, x.body.m_fixtureList.m_shape, x.body.m_xf)
             if (manifold.m_pointCount > 0 && players[0].backpack.content.stone < MAGIC_NUMBERS.player.backback_limits.standard.BACKPACK_LIMIT_STONE) {
@@ -452,14 +454,13 @@ function updateUI(player) {
             interaction = true
             if (ship_shop_sub_ui_upgrades.selected === 0) {
                 // 'Vacuum cone'
-                console.log('Vacuum cone')
                 const has_stone = ship_shop_state.resources.stone >= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.stone
                 const has_geode = ship_shop_state.resources.geode >= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.geode
                 if (has_stone && has_geode || INFINITE_MONEY) {
                     ship_shop_state.resources.stone -= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.stone
                     ship_shop_state.resources.geode -= MAGIC_NUMBERS.upgrades.vacuum_cone_upgrade_cost.geode
                     players[0].vacuum_size = 'LARGE'
-                    console.log('Vacuum storage upgraded')
+                    console.log('Vacuum cone upgraded')
                 } else {
                     console.log('Cant afford')
                 }
@@ -478,14 +479,13 @@ function updateUI(player) {
                 }
             } else if (ship_shop_sub_ui_upgrades.selected === 2) {
                 // 'Drill speed'
-                console.log('Vacuum speed')
                 const has_stone = ship_shop_state.resources.stone >= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.stone
                 const has_geode = ship_shop_state.resources.geode >= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.geode
                 if (has_stone && has_geode || INFINITE_MONEY) {
                     ship_shop_state.resources.stone -= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.stone
                     ship_shop_state.resources.geode -= MAGIC_NUMBERS.upgrades.vacuum_speed_upgrade_cost.geode
                     players[0].vacuum_speed = 2
-                    console.log('Backpack storage upgraded')
+                    console.log('Vacuum speed upgraded')
                 } else {
                     console.log('Cant afford')
                 }
