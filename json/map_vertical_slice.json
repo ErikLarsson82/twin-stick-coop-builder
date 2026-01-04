@@ -1,0 +1,204 @@
+
+{
+	"allowSleep" : true,
+	"autoClearForces" : true,
+	"body" : 
+	[
+		
+		{
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"awake" : true,
+			"fixture" : 
+			[
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "stone",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								1.411504745483398,
+								-0.2340164184570312,
+								-1.533216476440430,
+								-4.598651885986328,
+								-6.468780517578125,
+								-6.018562316894531
+							],
+							"y" : 
+							[
+								5.723865985870361,
+								6.485769748687744,
+								6.797458171844482,
+								5.031226158142090,
+								3.489730834960938,
+								-2.225292205810547
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "stone",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								4.390861511230469,
+								2.745336532592773,
+								1.411504745483398,
+								-6.018562316894531,
+								-5.325923919677734,
+								-1.496580123901367
+							],
+							"y" : 
+							[
+								-3.922259330749512,
+								3.749841690063477,
+								5.723865985870361,
+								-2.225292205810547,
+								-6.779770851135254,
+								-7.836417198181152
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "stone",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : [ -6.018562316894531, -6.468780517578125, -6.780467987060547 ],
+							"y" : [ -2.225292205810547, 3.489730834960938, 0.9785394668579102 ]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "stone",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : 
+							[
+								8.269645690917969,
+								7.196052551269531,
+								3.767482757568359,
+								2.745336532592773,
+								4.390861511230469
+							],
+							"y" : 
+							[
+								-1.341803550720215,
+								2.762459754943848,
+								5.931658267974854,
+								3.749841690063477,
+								-3.922259330749512
+							]
+						}
+					}
+				},
+				
+				{
+					"density" : 1,
+					"friction" : 0.2,
+					"name" : "stone",
+					"polygon" : 
+					{
+						"vertices" : 
+						{
+							"x" : [ 4.390861511230469, -1.496580123901367, 2.139781951904297 ],
+							"y" : [ -3.922259330749512, -7.836417198181152, -7.714833259582520 ]
+						}
+					}
+				}
+			],
+			"linearVelocity" : 0,
+			"name" : "stone",
+			"position" : 
+			{
+				"x" : 22.78248786926270,
+				"y" : -11.87662410736084
+			},
+			"type" : 0
+		},
+		
+		{
+			"active" : false,
+			"angle" : 0,
+			"angularVelocity" : 0,
+			"linearVelocity" : 0,
+			"name" : "spawn",
+			"position" : 
+			{
+				"x" : 11.20976066589355,
+				"y" : -7.590379714965820
+			},
+			"type" : 0
+		}
+	],
+	"collisionbitplanes" : 
+	{
+		"names" : 
+		[
+			"bitplane1",
+			"bitplane2",
+			"bitplane3",
+			"bitplane4",
+			"bitplane5",
+			"bitplane6",
+			"bitplane7",
+			"bitplane8",
+			"bitplane9",
+			"bitplane10",
+			"bitplane11",
+			"bitplane12",
+			"bitplane13",
+			"bitplane14",
+			"bitplane15",
+			"bitplane16",
+			"bitplane17",
+			"bitplane18",
+			"bitplane19",
+			"bitplane20",
+			"bitplane21",
+			"bitplane22",
+			"bitplane23",
+			"bitplane24",
+			"bitplane25",
+			"bitplane26",
+			"bitplane27",
+			"bitplane28",
+			"bitplane29",
+			"bitplane30",
+			"bitplane31",
+			"bitplane32"
+		]
+	},
+	"continuousPhysics" : true,
+	"gravity" : 
+	{
+		"x" : 0,
+		"y" : -10
+	},
+	"positionIterations" : 3,
+	"stepsPerSecond" : 60.0,
+	"subStepping" : false,
+	"velocityIterations" : 8,
+	"warmStarting" : true
+}

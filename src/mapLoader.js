@@ -1,3 +1,5 @@
+// @ts-nocheck
+/* eslint-disable */
 const Box2D = require('./Box2D-module')
 
 var b2Vec2 = Box2D.Common.Math.b2Vec2;

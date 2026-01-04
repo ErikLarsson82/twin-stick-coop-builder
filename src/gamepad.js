@@ -1,3 +1,5 @@
+// @ts-nocheck
+/* eslint-disable */ 
 /*!
  * gamepad.js v0.0.5-alpha
  * https://github.com/neogeek/gamepad.js
