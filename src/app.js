@@ -48,8 +48,8 @@ const SCREEN_HEIGHT = 1080
  * @type {GameState}
  */
 const gamestate = {
-    test: 0,
-    hold_test: false,
+    axis_left: null,
+    axis_right: null,
 }
 
 const gameobjects = [gameobject_player_spaceship]

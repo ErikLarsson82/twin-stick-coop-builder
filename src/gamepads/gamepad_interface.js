@@ -9,10 +9,16 @@ function initGamepad(gamestate) {
     // @ts-ignore
     gamepad.on('connect', e => console.log(`controller ${e.index} connected`))
     
-    gamepad.on('press',   'button_1', () => gamestate.test += 1)
-    
-    gamepad.on('hold',    'button_2 ', () => gamestate.hold_test = true)
-    gamepad.on('release', 'button_2 ', () => gamestate.hold_test = false)
+    // @ts-ignore    
+    gamepad.on('hold',    'stick_axis_left', e => gamestate.axis_left = e.value)
+    // @ts-ignore    
+    gamepad.on('release', 'stick_axis_left', e => gamestate.axis_left = null)
+
+    // @ts-ignore    
+    gamepad.on('hold',    'stick_axis_right', e => gamestate.axis_right = e.value)
+    // @ts-ignore    
+    gamepad.on('release', 'stick_axis_right', e => gamestate.axis_right = null)
+
     /*
     gamepad.on('hold',    'shoulder_bottom_right ', e => p[e.player].buttons.shoulder_bottom_right = true)
     gamepad.on('release', 'shoulder_bottom_right ', e => p[e.player].buttons.shoulder_bottom_right = false)
@@ -32,11 +38,7 @@ function initGamepad(gamestate) {
     gamepad.on('hold',    'button_4', e => p[e.player].buttons.button_4 = true)
     gamepad.on('release', 'button_4', e => p[e.player].buttons.button_4 = false)
     
-    gamepad.on('hold',    'stick_axis_left', e => p[e.player].buttons.axis_left = e.value)
-    gamepad.on('release', 'stick_axis_left', e => p[e.player].buttons.axis_left = null)
-
-    gamepad.on('hold',    'stick_axis_right', e => p[e.player].buttons.axis_right = e.value)
-    gamepad.on('release', 'stick_axis_right', e => p[e.player].buttons.axis_right = null)
+    
 
     gamepad.on('hold',   'd_pad_up', e => p[e.player].buttons.d_pad_button_up = true)
     gamepad.on('release','d_pad_up', e => p[e.player].buttons.d_pad_button_up = false)

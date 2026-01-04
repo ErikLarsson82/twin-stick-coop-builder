@@ -1,8 +1,8 @@
 
 /**
  * @typedef {Object} GameState
- * @property {number} test
- * @property {boolean} hold_test
+ * @property {[number] | null} axis_left
+ * @property {[number] | null} axis_right
  */
 
 /**

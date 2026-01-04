@@ -15,7 +15,6 @@ const gameobject_player_spaceship = {
         })
     },
     draw: (gamestate, world, context, spritesheets) => {
-        if (!gamestate.hold_test) return
         iterate_bodies(world, 'spaceship_body', body => {
             context.save()
             const pos = box2dToScreenPosition(body.GetPosition())
