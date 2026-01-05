@@ -1,25 +1,41 @@
 const mapLoader = require('../util/mapLoader')
-const { iterate_bodies, box2dToScreenPosition } = require('../util/helpers')
+const { iterate_bodies, box2dToScreenPosition, aim } = require('../util/helpers')
 
 /** @type {GameObject} */
 const gameobject_player_spaceship = {
-    init: (world, json) => {
+    init: (_gamestate, world, json) => {
         iterate_bodies(world, 'spawn', spawn_body => {
             mapLoader(world, json.spaceship, {x: spawn_body.GetPosition().x, y: spawn_body.GetPosition().y})
         })
     },
     update: (gamestate, world) => {
+        // gamestate.angle += 0.01
         iterate_bodies(world, 'spaceship_body', body => {
-            body.ApplyImpulse({ x: gamestate.test, y: 0 }, body.GetPosition())
+            if (gamestate.axis_left === null) return
+            body.ApplyImpulse(aim(gamestate.axis_left), body.GetPosition())
             body.SetLinearDamping(2)
         })
     },
     draw: (gamestate, world, context, spritesheets) => {
-        iterate_bodies(world, 'spaceship_body', body => {
+        iterate_bodies(world, 'spaceship_body', body => {            
             context.save()
             const pos = box2dToScreenPosition(body.GetPosition())
-            context.translate(pos.x, pos.y)            
+            context.translate(pos.x, pos.y)
+            context.rotate(gamestate.angle)
             context.drawImage(spritesheets.player_ship, -(spritesheets.player_ship.width / 2), -(spritesheets.player_ship.height / 2))
+
+            if (gamestate.axis_left && gamestate.axis_left[0] > 0) {
+                context.save()
+                context.scale(1,Math.random())
+                context.drawImage(spritesheets.puff_of_smoke, -50, -10)
+                context.restore()
+            }
+            if (gamestate.axis_left && gamestate.axis_left[0] < 0) {
+                context.save()
+                context.scale(-1,Math.random())
+                context.drawImage(spritesheets.puff_of_smoke, -50, -10)
+                context.restore()
+            }
             context.restore()  
         })
     }

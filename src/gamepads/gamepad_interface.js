@@ -1,6 +1,16 @@
 const Gamepad = require('./gamepad')
 
 /**
+ * 
+ * @param {any} arr
+ * @returns {[number, number]}
+ */
+function assert(arr) {
+    if (typeof arr[0] !== 'number' || typeof arr[1] !== 'number') throw new Error('Unknown gamepad')
+    return arr    
+}
+
+/**
  * @param {GameState} gamestate
  */
 function initGamepad(gamestate) {
@@ -10,12 +20,12 @@ function initGamepad(gamestate) {
     gamepad.on('connect', e => console.log(`controller ${e.index} connected`))
     
     // @ts-ignore    
-    gamepad.on('hold',    'stick_axis_left', e => gamestate.axis_left = e.value)
+    gamepad.on('hold',    'stick_axis_left', e => gamestate.axis_left = assert(e.value))
     // @ts-ignore    
     gamepad.on('release', 'stick_axis_left', e => gamestate.axis_left = null)
 
     // @ts-ignore    
-    gamepad.on('hold',    'stick_axis_right', e => gamestate.axis_right = e.value)
+    gamepad.on('hold',    'stick_axis_right', e => gamestate.axis_right = assert(e.value))
     // @ts-ignore    
     gamepad.on('release', 'stick_axis_right', e => gamestate.axis_right = null)
 

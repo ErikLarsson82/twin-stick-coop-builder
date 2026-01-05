@@ -37,9 +37,27 @@ function box2dToScreenPosition(pos) {
     }
 }
 
+/**
+ * 
+ * @param {[number, number]} arr 
+ * @param {number} magnitude 
+ * @returns {Vec2}
+ */
+function aim(arr, magnitude = 1) {
+    if (!arr)
+        return { x: 0, y: 0 }
+
+    return {
+        x: arr[0] * magnitude,
+        y: arr[1] * -magnitude
+    }
+}
+
+
 module.exports = {
     iterate_bodies,
     assertNotNull,
     box2dToScreenPosition,
+    aim,
 }
 

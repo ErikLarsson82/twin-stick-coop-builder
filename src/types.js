@@ -1,8 +1,10 @@
 
 /**
  * @typedef {Object} GameState
- * @property {[number] | null} axis_left
- * @property {[number] | null} axis_right
+ * @property {[number, number] | null} axis_left
+ * @property {[number, number] | null} axis_right
+ * @property {number} angle
+ * @property {Star[]} stars
  */
 
 /**
@@ -22,7 +24,7 @@
 
 /**
  * @typedef {Object} GameObject
- * @property {(world: erlWorldWrapper, json: any) => void} init
+ * @property {(gamestate: GameState, world: erlWorldWrapper, json: any) => void} init
  * @property {(arg0: GameState, arg1: erlWorldWrapper) => void} update
  * @property {(gamestate: GameState, world: erlWorldWrapper,context: CanvasRenderingContext2D, spritesheets: SpriteSheetMap) => void} draw
  */
@@ -35,4 +37,11 @@
 
 /**
  * @typedef {Object<string, HTMLImageElement>} SpriteSheetMap
+ */
+
+/**
+ * @typedef {Object} Star
+ * @property {number} x
+ * @property {number} y
+ * @property {number} depth
  */
