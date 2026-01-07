@@ -12,9 +12,10 @@ const gameobject_star_handler = {
             }
         })
     },
-    update: (gamestate, _world) => {        
+    update: (gamestate, _world) => {
+        let modifier = gamestate.axis_left && gamestate.axis_left[1] < 0 ? gamestate.axis_left[1] * -40 : 1
         gamestate.stars.map(star => {
-            star.y += STARS.STAR_SPEED * star.depth
+            star.y += STARS.STAR_SPEED * star.depth * modifier
             if (star.y > SCREEN_HEIGHT) {
                 star.y = -5
             }

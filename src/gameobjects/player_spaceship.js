@@ -36,7 +36,23 @@ const gameobject_player_spaceship = {
                 context.drawImage(spritesheets.puff_of_smoke, -50, -10)
                 context.restore()
             }
-            context.restore()  
+            if (gamestate.axis_left && gamestate.axis_left[1] < 1) {
+                context.save()
+                context.translate(15, -55)
+                context.scale(1, 1)
+                context.rotate(Math.PI/2)
+                context.drawImage(spritesheets.puff_of_smoke, 0, 0)
+                context.restore()
+
+                context.save()
+                context.translate(-3, -55)
+                context.scale(1, 1)
+                context.rotate(Math.PI/2)
+                context.drawImage(spritesheets.puff_of_smoke, 0, 0)
+                context.restore()  
+            }
+
+            context.restore()
         })
     }
 }
