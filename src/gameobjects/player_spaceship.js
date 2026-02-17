@@ -1,6 +1,21 @@
 const mapLoader = require('../util/mapLoader')
 const { iterate_bodies, box2dToScreenPosition, aim } = require('../util/helpers')
 
+let rotation = 0
+let scale = 1
+
+window.addEventListener('keydown', (e) => {
+    console.log(e.keyCode)
+    if (e.keyCode === 82) {
+        rotation += 0.01
+    } else if (e.keyCode === 66) {
+        scale += 0.1
+    } else if (e.keyCode === 83) {
+        scale -= 0.1
+    }
+    
+    
+})
 /** @type {GameObject} */
 const gameobject_player_spaceship = {
     init: (_gamestate, world, json) => {
@@ -22,7 +37,12 @@ const gameobject_player_spaceship = {
             const pos = box2dToScreenPosition(body.GetPosition())
             context.translate(pos.x, pos.y)
             context.rotate(gamestate.angle)
+            //context.imageSmoothingEnabled = false
+            context.save()
+            context.scale(scale,scale)
+            context.rotate(rotation)
             context.drawImage(spritesheets.player_ship, -(spritesheets.player_ship.width / 2), -(spritesheets.player_ship.height / 2))
+            context.restore()
 
             if (gamestate.axis_left && gamestate.axis_left[0] > 0) {
                 context.save()

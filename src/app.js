@@ -10,7 +10,7 @@ const gameobject_player_spaceship = require('./gameobjects/player_spaceship')
 const gameobject_star_handler = require('./gameobjects/star_handler')
 
 const spaceship_sprite = new Image()
-spaceship_sprite.src = "images/spaceship.png"
+spaceship_sprite.src = "images/gameboy_example_ship_8x.png"
 const star_sprite = new Image()
 star_sprite.src = "images/star.png"
 const puff_of_smoke_sprite = new Image()
@@ -124,7 +124,7 @@ function drawWorld() {
     if (!context) throw new Error('Unable to find context for render')
     if (!world) throw new Error('Unable to create Box2D world')
         
-    context.fillStyle = "#0e1820"
+    context.fillStyle = "#0f380f"
     context.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
 
     context.save()
